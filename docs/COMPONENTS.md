@@ -72,7 +72,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta` | 3 |  |
 | [`plan-shapes.ts`](../src/lib/plan-shapes.ts) | `PLAN_VIEWBOX`, `PLAN_FILL`, `PLAN_ACTIVE_FILL`, `PLAN_DISC_FILL`, `PLAN_SHAPES`, `nextStep` | — |  |
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
-| [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
+| [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 | The privacy policy's switches: final since the lawyer's 12-10 review (decision 2026-12-10-1959, answer 2(a)), so no DRAFT banner and no noindex |
 | [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime`, `discloseAhead` | 29 |  |
 | [`projects.ts`](../src/lib/projects.ts) | `projectHref`, `toCard`, `loadProjectCards`, `pickProjects`, `projectMeta`, `loadProject` | 13 |  |
 | [`cms-framing.ts`](../src/lib/security/cms-framing.ts) | `CMS_FRAMED_ROUTES`, `CMS_FRAME_ANCESTORS`, `isCmsFramedRoute`, `widenFrameAncestors` | — | Routes the CMS loads in an iframe from another origin |

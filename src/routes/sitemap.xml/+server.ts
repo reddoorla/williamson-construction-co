@@ -10,8 +10,9 @@ import type { RequestHandler } from "./$types";
 export const prerender = false;
 
 /** Filesystem routes with no Prismic document behind them. The privacy page
- *  joins the sitemap only once its policy is out of DRAFT: until then its load
- *  returns `noindex: true`, and a sitemap must not list a noindexed URL. */
+ *  is listed while its policy is final (PRIVACY_POLICY_DRAFT off). While the
+ *  flag is on its load returns `noindex: true`, and a sitemap must not list a
+ *  noindexed URL, so the list empties with it. */
 const STATIC_ROUTES = PRIVACY_POLICY_DRAFT ? [] : [PRIVACY_PATH];
 
 export const GET: RequestHandler = async ({ fetch, url }) => {

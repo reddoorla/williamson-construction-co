@@ -50,8 +50,8 @@ export function isNoindexPath(pathname: string): boolean {
 }
 
 /** Whether a page stays out of the index: its path is under NOINDEX_PREFIXES,
- *  or its load returned `noindex: true` (the privacy page, while its policy is
- *  a DRAFT). Only a literal `true` counts. */
+ *  or its load returned `noindex: true` (the privacy page, while
+ *  PRIVACY_POLICY_DRAFT is on). Only a literal `true` counts. */
 export function isNoindexPage(pathname: string, data?: Record<string, unknown>): boolean {
   return isNoindexPath(pathname) || data?.noindex === true;
 }

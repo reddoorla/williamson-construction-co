@@ -51,18 +51,14 @@ describe("GET /sitemap.xml", () => {
     expect(prerender).toBe(false);
   });
 
-  it("lists every page and every project on the production origin", async () => {
+  it("lists every page, every project and the final privacy policy on the production origin", async () => {
     wired();
     expect(locs(await body("https://www.example.com"))).toEqual([
       "https://www.example.com/",
       "https://www.example.com/about-us",
       "https://www.example.com/projects/palos-verdes-cove",
+      "https://www.example.com/privacy",
     ]);
-  });
-
-  it("keeps the privacy page out while its policy is a DRAFT", async () => {
-    wired();
-    expect(await body("https://www.example.com")).not.toContain("/privacy");
   });
 
   it("dates each entry by its publication", async () => {
