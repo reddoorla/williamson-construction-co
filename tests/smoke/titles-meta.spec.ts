@@ -42,7 +42,10 @@ test(
         else seen.set(value, route.path);
       }
     }
-    expect(pages.map((r) => r.path), "pages checked").toContain("/privacy");
+    expect(
+      pages.map((r) => r.path),
+      "pages checked",
+    ).toContain("/privacy");
     expect(problems).toEqual([]);
   },
 );
