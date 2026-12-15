@@ -219,6 +219,9 @@ const config = {
         // Prismic's S3 host rather than <repo>.cdn.prismic.io; the seeded
         // williamson-construction documents store that host.
         "https://prismic-io.s3.amazonaws.com",
+        // Reddoor's R2 bucket: the background videos' byte-for-byte copies,
+        // which mediaUrl serves in place of Prismic's (src/lib/r2-media.ts).
+        "https://media.reddoorla.com",
       ],
       "frame-src": [
         "self",

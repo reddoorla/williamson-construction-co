@@ -72,6 +72,18 @@ describe("the template's Content-Security-Policy", () => {
     ).toBe(true);
     expect(allows("https://evil.example/williamson-construction/abc.mp4")).toBe(false);
   });
+
+  // mediaUrl serves the background videos from their R2 copies (src/lib/r2-media.ts).
+  it("lets <video> load the R2 copies from media.reddoorla.com", () => {
+    const mediaSrc = config.csp?.directives?.["media-src"] ?? [];
+    const host = new URL("https://media.reddoorla.com/williamson-construction-co/raw/a.webm").host;
+    const allowed = mediaSrc.some((source) => {
+      if (!source.startsWith("https://")) return false;
+      const pattern = source.slice("https://".length);
+      return pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern;
+    });
+    expect(allowed).toBe(true);
+  });
 });
 
 describe("the Prismic toolbar under this site's policy", () => {
