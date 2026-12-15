@@ -1231,3 +1231,27 @@ The gate is `tests/smoke/titles-meta.spec.ts` (`@smoke`). It requests every 200 
 Beliefs corrected: `pnpm verify` cannot finish in a cloud container. This repo's Playwright pins a browser build the container does not have, so the axe step and every browser-driven smoke spec fail at `browserType.launch`. Only the request-based specs, the new gate among them, ran locally. CI is the authority for the rest, and it passed.
 
 Landed on `staging`, where `staging--williamson-construction-co.netlify.app/privacy` serves the description. Production waits for the next staging → main promotion, which is the operator's.
+
+## 2026-12-15 — Background videos served from media.reddoorla.com, not Prismic's CDN (P1-119 E: #90 `9ae9b4d`, #91 into `staging`)
+
+Why: on 11-20, Prismic's 100 GB monthly CDN meter for `williamson-construction` stood at 80 GB, and these background videos were most of it. Part A (#63) stopped automated browsers loading video; this is E, which moves the real visitors' video to Reddoor's R2 bucket. A visitor sees the same files from another host.
+
+The census at 3:13pm PT: 18 files in play, 112.9 MB, on `/`, `/about-us` and `/services` (6 desktop `.webm`, 6 phone `.mp4`, 6 fallback `.mp4`). The page markup and the Prismic API agreed URL for URL. All 18 are on `williamson-construction.cdn.prismic.io`, with no query strings, and none on the S3 host that the CSP comment warns about. The 11-20 brief's census command found **0** at first because I ran it against a guessed domain, `williamsonconstructionco.com`, which is a parked for-sale page. The site is `www.williamson-construction.com`.
+
+**The copy (#90).** The operator added this repo to the R2 org secrets ("Selected repositories"), and a one-shot workflow copied the files byte for byte to `reddoor-video/williamson-construction-co/raw/<Prismic file name>`. That is the repo name as the prefix, per the R2-fleet plan, and it cannot collide with the pipeline's `<site>/<stem>-<hash10>` keys.
+- The workflow ran on the merge to `staging`, 3:48 to 3:49pm PT, run 49677342221: `copied 18, skipped 0, verified 18 of 18`. Each file was read back from `media.reddoorla.com` and matched the Prismic original's sha256 and its content-type.
+- Before it ran, I proved the read-back on a known-good input with `aws` stubbed and the public host pointed at Prismic itself: 18 of 18. Negative controls failed or skipped as designed: a corrupt read-back exits 3, a missing secret exits 2, and the same bytes and type skip with no PUT.
+- Review round 1 was minors only. The skip check moved from size to ETag (MD5) plus content-type, so a bad earlier object is repaired by a re-run instead of failing it forever.
+- This PR deletes the workflow, so no R2 write path stays reachable from `staging`.
+
+**The site (#91).** `mediaUrl()` maps those 18 exact URLs to their R2 copies (`src/lib/r2-media.ts`), and `media-src` allows `https://media.reddoorla.com`. Any other URL, such as a file an editor uploads later, still plays from Prismic.
+- Mutations named before the code, each red: an identity mapper, a name-only match, one file dropped, the host removed from `media-src`. Round 1 added a fifth: `R2_RAW_BASE` moved to another host.
+- Before merging I checked all 18 R2 URLs: HEAD returned 200 for each, and a ranged GET returned 206, as it does on Prismic.
+- On deploy-preview-91 at 1280, 900 and 390, Chromium with `--disable-blink-features=AutomationControlled` (`navigator.webdriver` false, so `BgVideo` attaches sources) counted every video response from `media.reddoorla.com` and none from Prismic on all three pages. The phone files played at 390, every in-view video reached `readyState` 4 and played, and the screenshots are in the workspace's `briefs/2026-12-15-p1-122-r2-go-live-support/images/p1-119e/`.
+- In that run, 1280 `/about-us` picked the `.mp4` once. Three repeats on the preview and three on production all picked the `.webm`, so that was a one-off, not a failing `.webm`.
+
+**Beliefs corrected:**
+- The brief said to land on `main`. This repo has landed on `staging` since 11-04, and the operator merges each promotion, so **production changes only at his next staging → main promotion**. Until then, live visitors still draw on Prismic.
+- The first local `pnpm verify` failed one test, the stale capability index from the new `src/lib` module. It was regenerated.
+
+**Not covered:** the posters (images through imgix, a different meter). #92 asks for a slice-render test that `PageHero` and `VideoBand` emit R2 sources.
