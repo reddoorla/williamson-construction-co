@@ -8,6 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { SVELTE_EVENT_REPLAY_HASH } from "@reddoorla/maintenance/configs/svelte";
+import { R2_RAW_BASE } from "../src/lib/r2-media";
 
 // The served policy is asserted where it is authored. Svelte 5 server-renders
 // `onload="this.__e=event"` (and onerror) on every element that takes an
@@ -54,16 +55,17 @@ describe("the template's Content-Security-Policy", () => {
   // back on <repo>.cdn.prismic.io or on its S3 host; the seeded documents carry
   // the S3 one. A host outside media-src blocks the video silently in
   // production only (/dev/match serves them same-origin).
+  const mediaSrc = config.csp?.directives?.["media-src"] ?? [];
+  const allows = (url: string) => {
+    const host = new URL(url).host;
+    return mediaSrc.some((source) => {
+      if (!source.startsWith("https://")) return false;
+      const pattern = source.slice("https://".length);
+      return pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern;
+    });
+  };
+
   it("lets <video> load Prismic media from either host it is served on", () => {
-    const mediaSrc = config.csp?.directives?.["media-src"] ?? [];
-    const allows = (url: string) => {
-      const host = new URL(url).host;
-      return mediaSrc.some((source) => {
-        if (!source.startsWith("https://")) return false;
-        const pattern = source.slice("https://".length);
-        return pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern;
-      });
-    };
     expect(
       allows("https://prismic-io.s3.amazonaws.com/williamson-construction/abc_school_vid.mp4"),
     ).toBe(true);
@@ -74,15 +76,10 @@ describe("the template's Content-Security-Policy", () => {
   });
 
   // mediaUrl serves the background videos from their R2 copies (src/lib/r2-media.ts).
-  it("lets <video> load the R2 copies from media.reddoorla.com", () => {
-    const mediaSrc = config.csp?.directives?.["media-src"] ?? [];
-    const host = new URL("https://media.reddoorla.com/williamson-construction-co/raw/a.webm").host;
-    const allowed = mediaSrc.some((source) => {
-      if (!source.startsWith("https://")) return false;
-      const pattern = source.slice("https://".length);
-      return pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern;
-    });
-    expect(allowed).toBe(true);
+  // The URL is built from the module's own base, so moving the copies to another
+  // host without widening media-src turns this red.
+  it("lets <video> load the R2 copies from the host mediaUrl serves them on", () => {
+    expect(allows(`${R2_RAW_BASE}a.webm`)).toBe(true);
   });
 });
 
