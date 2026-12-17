@@ -68,13 +68,13 @@ source. It is the fastest way to recognise what a thing does.
 | [`indexability.ts`](../src/lib/indexability.ts) | `MIRROR_ROBOTS_TAG`, `isNetlifyMirrorHost` | 6 | Which HOST a request arrived on decides whether it may be indexed (#140) |
 | [`intake.ts`](../src/lib/intake.ts) | `YES_NO`, `INTAKE_PAGE_UID`, `INTAKE_FIELDS`, `intakePayload` | 7 |  |
 | [`links.ts`](../src/lib/links.ts) | `hrefOf`, `buttonsOf`, `mediaUrl` | — |  |
-| [`page-load.ts`](../src/lib/page-load.ts) | `loadPage` | 4 |  |
+| [`page-load.ts`](../src/lib/page-load.ts) | `loadPage` | 5 |  |
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta` | 3 |  |
 | [`plan-shapes.ts`](../src/lib/plan-shapes.ts) | `PLAN_VIEWBOX`, `PLAN_FILL`, `PLAN_ACTIVE_FILL`, `PLAN_DISC_FILL`, `PLAN_SHAPES`, `nextStep` | — |  |
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
 | [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 | The privacy policy's switches: final since the lawyer's 12-10 review (decision 2026-12-10-1959, answer 2(a)), so no DRAFT banner and no noindex |
 | [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime`, `discloseAhead` | 29 |  |
-| [`projects.ts`](../src/lib/projects.ts) | `projectHref`, `toCard`, `loadProjectCards`, `pickProjects`, `projectMeta`, `loadProject` | 13 |  |
+| [`projects.ts`](../src/lib/projects.ts) | `projectHref`, `toCard`, `loadProjectCards`, `pickProjects`, `projectMeta`, `loadProject` | 14 |  |
 | [`r2-media.ts`](../src/lib/r2-media.ts) | `R2_RAW_BASE`, `R2_COPIED_FILES`, `servedMediaUrl` | 4 | The site's background videos, served from Reddoor's R2 bucket instead of Prismic's CDN (P1-119 E, 12-2026) |
 | [`cms-framing.ts`](../src/lib/security/cms-framing.ts) | `CMS_FRAMED_ROUTES`, `CMS_FRAME_ANCESTORS`, `isCmsFramedRoute`, `widenFrameAncestors` | — | Routes the CMS loads in an iframe from another origin |
 | [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 31 | Site-wide SEO configuration + helpers |
@@ -93,4 +93,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 | [`vimeo-url.ts`](../src/lib/vimeo-url.ts) | `vimeoId`, `vimeoEmbedUrl` | 3 |  |
 
-72 modules, 490 tests behind them.
+72 modules, 492 tests behind them.

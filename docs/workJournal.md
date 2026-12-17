@@ -1258,3 +1258,11 @@ The census at 3:13pm PT: 18 files in play, 112.9 MB, on `/`, `/about-us` and `/s
 - The first local `pnpm verify` failed one test, the stale capability index from the new `src/lib` module. It was regenerated.
 
 **Not covered:** the posters (images through imgix, a different meter). #92 asks for a slice-render test that `PageHero` and `VideoBand` emit R2 sources.
+
+## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145 backslash sweep)
+
+`/foo%5C`, `/foo%0A` and `/projects/foo%5C` answered 500 on production while a plain miss answered 404 (probed 2026-12-16, 4:03pm PT). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and the loader rethrows anything that is not a miss. `loadPage` and `loadProject` now answer 404 before they query when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). No Prismic uid can hold either, so nothing real is turned away.
+
+Each new test went red with its own loader's guard removed (one failure each, the others passing). `pnpm verify` passed: 898 unit tests and 136 `@smoke`. The a11y step first failed for want of the Playwright build this repo pins; after `pnpm exec playwright install chromium` it and the unit tests were rerun and passed.
+
+The PR goes into `staging`; production changes only when the operator merges the promotion PR.
