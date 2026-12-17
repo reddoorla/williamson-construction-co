@@ -1259,7 +1259,7 @@ The census at 3:13pm PT: 18 files in play, 112.9 MB, on `/`, `/about-us` and `/s
 
 **Not covered:** the posters (images through imgix, a different meter). #92 asks for a slice-render test that `PageHero` and `VideoBand` emit R2 sources.
 
-## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145 backslash sweep)
+## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145, #95)
 
 `/foo%5C`, `/foo%0A` and `/projects/foo%5C` answered 500 on production while a plain miss answered 404 (probed 2026-12-16, 4:03pm PT). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and the loader rethrows anything that is not a miss. `loadPage` and `loadProject` now answer 404 before they query when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). No Prismic uid can hold either, so nothing real is turned away.
 
