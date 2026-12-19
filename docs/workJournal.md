@@ -1266,3 +1266,7 @@ The census at 3:13pm PT: 18 files in play, 112.9 MB, on `/`, `/about-us` and `/s
 Each new test went red with its own loader's guard removed (one failure each, the others passing). `pnpm verify` passed: 898 unit tests and 136 `@smoke`. The a11y step first failed for want of the Playwright build this repo pins; after `pnpm exec playwright install chromium` it and the unit tests were rerun and passed.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion PR.
+
+## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
+
+Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
