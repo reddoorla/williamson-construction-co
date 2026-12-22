@@ -1270,3 +1270,17 @@ The PR goes into `staging`; production changes only when the operator merges the
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — `POST /api/csp-report` answers 204 for a body that is not JSON, not 500 (Reddoor-wide review, slice F02)
+
+Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-26). On production at about 11:25am PT, `curl -X POST -H "content-type: application/csp-report" --data "not json" https://www.williamson-construction.com/api/csp-report` answered 500, while a JSON body answered 204. The handler read the body with `request.json()` and, when that failed, called `request.text()` on the same request. The first read had consumed the body, so the second threw "Body is unusable: Body has already been read", and nothing caught it. Anyone can send that request, so the function log could fill with 500s that say nothing about the site.
+
+The handler now reads the body once as text, keeps the first 8,192 characters, parses them as JSON when they parse, and logs what it has. A real report is under 2 KB, so the cap only bounds what a stranger can write to the log; the whole body is still read into memory first, which Netlify's own request limit bounds.
+
+The endpoint had no test. The new one has four cases; with the old handler, the non-JSON case and the oversized case failed on the "already been read" error and the other two passed, so the test fails for the reason the bug exists.
+
+A belief corrected on the way: with `content-type: text/plain` the same request answers 403, not 500. That is kit's cross-site form check refusing the content type before the handler runs, so the first probe looked like "cannot reproduce" until the content type was the one a browser sends.
+
+Not done: the handler still only `console.warn`s. `docs/security.md` has said "Before launch, replace the `console.warn` with a forwarder" since the template, and on prerendered pages the policy ships as a `<meta>` tag, where `report-uri` does nothing, so few reports can arrive at all (F02-27). williamson-homes has the same file and gets the same fix; the starter's copy is slice F01's.
+
+The PR goes into `staging`; production changes only when the operator merges the promotion.
