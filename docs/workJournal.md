@@ -1273,10 +1273,12 @@ Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block'
 
 ## 2026-12-22 — `/join-the-team` joins the accessibility gate (#105, Reddoor-wide review slice F02)
 
-Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-11). `reddoor.a11yRoutes` in `package.json` listed seven routes, and `/join-the-team` was not one of them. It is one of the site's two pages with a form (name, email, phone, a file upload and Turnstile), and forms are where labels and error states go wrong, so it was the page the gate most needed to see.
+Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-11). `reddoor.a11yRoutes` in `package.json` listed seven routes, and `/join-the-team` was not one of them. It is the site's only page with a form (the subcontractor intake: company name, trade, phone, email, license number, project size and three Yes/No radio groups; the Turnstile widget is in the form but off, as no site key is set), and forms are where labels go wrong, so it was a page the gate needed to see.
 
 The route is now in the list, after `/contact`. A production build scanned with `pnpm test:a11y` came back `0 violations across 10 routes (2 fixtures + 8 from package.json)`, so the page was clean before it was gated and nothing on it had to change. What this buys is that it stays clean: a later change to the form that breaks a label now fails CI.
 
-Not done: the per-project routes (`/projects/<uid>`) are still represented by one sample, as before.
+Not done: the scan loads the page once and never submits, so the form's error and success states are not scanned. The per-project routes (`/projects/<uid>`) are still represented by one sample, as before.
+
+One thing this adds to CI: `/join-the-team` is the first scanned route that calls Prismic at request time (the other site routes are prerendered, and `/privacy` makes no Prismic call). A Prismic error during the scan, or the page's document being unpublished, now fails the scan as a missing route. Playwright retries twice in CI, and the build a minute earlier needs Prismic anyway.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
