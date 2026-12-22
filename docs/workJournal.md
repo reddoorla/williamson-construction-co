@@ -1271,7 +1271,7 @@ The PR goes into `staging`; production changes only when the operator merges the
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
 
-## 2026-12-22 — `/join-the-team` joins the accessibility gate (Reddoor-wide review slice F02)
+## 2026-12-22 — `/join-the-team` joins the accessibility gate (#105, Reddoor-wide review slice F02)
 
 Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-11). `reddoor.a11yRoutes` in `package.json` listed seven routes, and `/join-the-team` was not one of them. It is one of the site's two pages with a form (name, email, phone, a file upload and Turnstile), and forms are where labels and error states go wrong, so it was the page the gate most needed to see.
 
