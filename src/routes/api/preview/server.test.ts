@@ -59,18 +59,14 @@ describe("GET /api/preview", () => {
     [400, "an expired token", new PreviewTokenExpiredError("expired", URL_, {} as never)],
     [400, "an expired ref", new RefExpiredError("expired", URL_, {} as never)],
     [400, "an unknown ref", new RefNotFoundError("not found", URL_, {} as never)],
-    [
-      400,
-      "a cut-off or foreign preview URL",
-      new ParsingError("Invalid ref of preview", URL_, {} as never),
-    ],
+    [400, "a cut-off preview URL", new ParsingError("Invalid ref of preview", URL_, {} as never)],
   ])("answers %i for %s, and starts no preview session", async (status, _what, refusal) => {
     resolvePreviewURL.mockRejectedValueOnce(refusal);
     await expect(get("token=x&documentId=foo")).rejects.toMatchObject({ status });
     expect(cookies.set).not.toHaveBeenCalled();
   });
 
-  it.each(["foo%5C", "foo%0A", "%00"])(
+  it.each(["foo%5C", "foo%0A", "%00", "foo%22", "%E6%BC%A2", "x".repeat(9000)])(
     "answers 404 for documentId=%s without asking Prismic, which cannot parse it",
     async (id) => {
       await expect(get(`token=x&documentId=${id}`)).rejects.toMatchObject({ status: 404 });
@@ -78,12 +74,22 @@ describe("GET /api/preview", () => {
     },
   );
 
+  it.each(["%25", "100%25", "%E6%BC%A2", "a%20b", "x".repeat(9000)])(
+    "answers 400 for token=%s without asking Prismic, which would fail on it",
+    async (token) => {
+      await expect(get(`token=${token}&documentId=foo`)).rejects.toMatchObject({ status: 400 });
+      expect(resolvePreviewURL).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
-    ["token", `token=${"x".repeat(9000)}&documentId=foo`],
-    ["documentId", `token=x&documentId=${"x".repeat(9000)}`],
-  ])("answers 400 for a %s too long for Prismic to take", async (_what, query) => {
-    await expect(get(query)).rejects.toMatchObject({ status: 400 });
-    expect(resolvePreviewURL).not.toHaveBeenCalled();
+    "https://example.prismic.io/previews/aO3-_x:aO4~y?websitePreviewId=aO5",
+    "https://example.prismic.io/previews/a%3Ab%2Fc",
+    "as0FPBcAADEAetrb~ZxY_-",
+  ])("passes a real token on untouched: %s", async (token) => {
+    const response = await get(`token=${encodeURIComponent(token)}&documentId=ar0oYxIAACcARR25`);
+    expect(response.status).toBe(307);
+    expect(resolvePreviewURL.mock.calls[0][0]).toMatchObject({ previewToken: token });
   });
 
   it.each([

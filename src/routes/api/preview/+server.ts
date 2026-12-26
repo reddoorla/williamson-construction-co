@@ -13,6 +13,13 @@ import type { RequestHandler } from "./$types";
 
 const BAD_LINK = "This preview link has expired or is not valid. Open a new preview from Prismic.";
 
+// Prismic answers a string that is neither of these with whatever error it trips
+// over (a parse error, a 414, its own 500), which would read as the site's fault.
+// An id is base64url; a token is a ref or a preview URL. Real ones are under 200
+// characters.
+const DOCUMENT_ID = /^[\w-]{0,200}$/;
+const TOKEN = /^(?:[!-$&-~]|%[0-9a-f]{2}){0,1000}$/i;
+
 /** Start a preview session. A link Prismic turns down is the link's fault, so it
  *  answers 4xx; an outage, a wrong repository name or a refused access token is
  *  the site's, and is rethrown so it stays a 500. */
@@ -23,13 +30,9 @@ export const GET: RequestHandler = async ({ fetch, request, cookies }) => {
     return await redirectToPreviewURL({
       client: {
         resolvePreviewURL: async (args) => {
-          // As in $lib/page-load: @prismicio/client does not escape `\` in a query,
-          // and no document id can hold one.
-          if (/[\\\p{Cc}]/u.test(args.documentID ?? "")) error(404, "Previewed document not found");
-          // Real ones are far shorter; past a few thousand characters Prismic's
-          // front end refuses the request with a page that names no reason.
-          if (`${args.previewToken ?? ""}${args.documentID ?? ""}`.length > 2000)
-            error(400, BAD_LINK);
+          const { documentID = "", previewToken = "" } = args;
+          if (!DOCUMENT_ID.test(documentID)) error(404, "Previewed document not found");
+          if (!TOKEN.test(previewToken)) error(400, BAD_LINK);
           return client.resolvePreviewURL({ ...args, linkResolver });
         },
       },
