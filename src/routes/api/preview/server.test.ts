@@ -67,15 +67,15 @@ describe("GET /api/preview", () => {
   });
 
   it.each(["foo%5C", "foo%0A", "%00", "foo%22", "%E6%BC%A2", "x".repeat(9000)])(
-    "answers 404 for documentId=%s without asking Prismic, which cannot parse it",
+    "answers 404 for documentId=%s without asking Prismic",
     async (id) => {
       await expect(get(`token=x&documentId=${id}`)).rejects.toMatchObject({ status: 404 });
       expect(resolvePreviewURL).not.toHaveBeenCalled();
     },
   );
 
-  it.each(["%25", "100%25", "%E6%BC%A2", "a%20b", "x".repeat(9000)])(
-    "answers 400 for token=%s without asking Prismic, which would fail on it",
+  it.each(["%25", "100%25", "a%2525", "%25aa".repeat(501), "%E6%BC%A2", "a%20b", "x".repeat(9000)])(
+    "answers 400 for token=%s without asking Prismic",
     async (token) => {
       await expect(get(`token=${token}&documentId=foo`)).rejects.toMatchObject({ status: 400 });
       expect(resolvePreviewURL).not.toHaveBeenCalled();

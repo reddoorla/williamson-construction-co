@@ -13,12 +13,12 @@ import type { RequestHandler } from "./$types";
 
 const BAD_LINK = "This preview link has expired or is not valid. Open a new preview from Prismic.";
 
-// Prismic answers a string that is neither of these with whatever error it trips
-// over (a parse error, a 414, its own 500), which would read as the site's fault.
-// An id is base64url; a token is a ref or a preview URL. Real ones are under 200
-// characters.
+// Prismic answers some strings that are neither of these with an error that reads
+// as its own fault: a 500 for a `%` that is left over after decoding (it decodes
+// twice), a 414 past about 4,000 encoded characters. An id is base64url; a token
+// is a ref or a preview URL, and 500 of these are at most 2,500 once encoded.
 const DOCUMENT_ID = /^[\w-]{0,200}$/;
-const TOKEN = /^(?:[!-$&-~]|%[0-9a-f]{2}){0,1000}$/i;
+const TOKEN = /^(?:[!-$&-~]|%(?!25)[0-9a-f]{2}){0,500}$/i;
 
 /** Start a preview session. A link Prismic turns down is the link's fault, so it
  *  answers 4xx; an outage, a wrong repository name or a refused access token is
