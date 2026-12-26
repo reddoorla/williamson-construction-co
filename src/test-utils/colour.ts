@@ -143,7 +143,15 @@ const STATE = new RegExp(
 // element's own background colour, so neither that nor the ancestor's is the
 // ground, and this helper cannot measure a picture.
 const PICTURE =
-  /^(bg-(linear|gradient|radial|conic)(?![a-z])|bg-\[(image|url):|bg-\(image:|bg-\[(url|image-set|(repeating-)?(linear|radial|conic)-gradient)\(|(from|via|to)-)/;
+  /^(bg-(linear|gradient|radial|conic)(?![a-z])|bg-\[(image|url):|bg-\((image|url):|bg-\[(url|image-set|(repeating-)?(linear|radial|conic)-gradient)\(|(from|via|to)-)/;
+
+// An arbitrary property that sets the measured one (`[background:red]`). None is
+// used here, so it is refused rather than parsed.
+const ARBITRARY: Record<Prop, RegExp> = {
+  text: /^\[color:/,
+  bg: /^\[background(-image|-color)?:/,
+  border: /^\[border(-(top|right|bottom|left|inline|block)(-(start|end))?)?(-color)?:/,
+};
 
 /** Split a class into its variants and utility, at colons outside brackets. */
 const splitClass = (cls: string) => {
@@ -220,6 +228,8 @@ const own = (el: Element, prop: Prop): Found[] => {
     const { variants, util } = splitClass(cls);
     if (prop === "bg" && PICTURE.test(util) && resting(variants))
       throw new Error(`${cls}: a gradient or image ground is not modelled`);
+    if (ARBITRARY[prop].test(util) && resting(variants))
+      throw new Error(`${cls}: an arbitrary property is not modelled`);
     const side = prop === "border" && /^border-[trblxyse]-(.+)$/.exec(util);
     const m = side ? null : util.match(new RegExp(`^${prop}-(.+)$`));
     const value = side ? side[1] : m?.[1];

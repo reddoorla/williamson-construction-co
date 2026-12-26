@@ -22,7 +22,7 @@ source. It is the fastest way to recognise what a thing does.
 | --- | --- | --- | --- |
 | [`animateIn.ts`](../src/lib/actions/animateIn.ts) | `animateIn` | 22 |  |
 | [`trapFocus.ts`](../src/lib/actions/trapFocus.ts) | `trapFocus` | 24 | Focus management for modal overlays (WCAG 2.4.3 focus order + 2.1.2 no keyboard trap) |
-| [`button-styles.ts`](../src/lib/button-styles.ts) | `BUTTON_BASE`, `BUTTON_CLASS`, `BUTTON_CLASS_ON_LIGHT`, `BUTTON_GROUNDS`, `isLegibleOn`, `legibleVariant`, `variantClass`, `buttonClass`, `isButtonVariant` | 10 |  |
+| [`button-styles.ts`](../src/lib/button-styles.ts) | `BUTTON_BASE`, `BUTTON_CLASS`, `BUTTON_CLASS_ON_LIGHT`, `BUTTON_GROUNDS`, `isLegibleOn`, `legibleVariant`, `variantClass`, `buttonClass`, `isButtonVariant` | 11 |  |
 | [`capture-files.js`](../src/lib/capture-files.js) | `captureFileFor`, `collectImageKeys` | — | @param {{ files: Array<{ file: string }> }} manifest @param {string} key @returns {string} |
 | [`Accordion.svelte`](../src/lib/components/Accordion.svelte) | `items`, `allowMultiple` | 4 |  |
 | [`AnimateInTriggered.svelte`](../src/lib/components/Animation/AnimateInTriggered.svelte) | `trigger`, `style`, `transitionDuration`, `children` | — |  |
@@ -93,4 +93,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 | [`vimeo-url.ts`](../src/lib/vimeo-url.ts) | `vimeoId`, `vimeoEmbedUrl` | 3 |  |
 
-72 modules, 486 tests behind them.
+72 modules, 487 tests behind them.

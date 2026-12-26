@@ -6,6 +6,7 @@ import {
   BUTTON_CLASS,
   BUTTON_CLASS_ON_LIGHT,
   BUTTON_GROUNDS,
+  buttonClass,
   legibleVariant,
   variantClass,
   type ButtonVariant,
@@ -90,6 +91,25 @@ function passes(classes: string, ground: Ground): boolean {
   });
 }
 
+/**
+ * The opacity a hovered button is drawn at. app.css fades every hovered link,
+ * text and fill together, unless a `hover:opacity-*` class outranks it.
+ */
+function hoverOpacity(classes: string): number {
+  const own = /(?:^|\s)hover:opacity-(\d+)(?=\s|$)/.exec(classes);
+  if (own) return Number(own[1]) / 100;
+  const text = classes.split(" ").find((c) => css.includes(`.${c} {\n    --wc-link-fade:`));
+  const fade = text
+    ? css.split(`.${text} {\n    --wc-link-fade:`)[1]
+    : /a:hover\s*\{\s*opacity:\s*var\(--wc-link-fade,([^)]+)\)/.exec(css)?.[1];
+  if (!fade) throw new Error("cannot read the link fade in app.css");
+  return parseFloat(fade);
+}
+
+/** The contrast of `text` on `face` when both are drawn at `opacity` over `ground`. */
+const fadedContrast = (text: Rgb, face: Rgb, opacity: number, ground: Rgb) =>
+  contrast(blend(text, opacity, ground), blend(face, opacity, ground));
+
 const cases = (Object.keys(BUTTON_CLASS) as ButtonVariant[]).flatMap((variant) =>
   BUTTON_GROUNDS[variant].flatMap((ground) =>
     (["rest", "hover"] as const).map((state) => ({
@@ -102,7 +122,7 @@ const cases = (Object.keys(BUTTON_CLASS) as ButtonVariant[]).flatMap((variant) =
 );
 
 describe("button contrast, every state on every ground it is placed on", () => {
-  it.each(cases)("$variant $state on $ground meets AA", ({ classes, ground, state }) => {
+  it.each(cases)("$variant $state on $ground meets AA", ({ variant, classes, ground, state }) => {
     const restFill = paint(classes, "", "bg");
     const hoverFill = paint(classes, "hover:", "bg");
     const text =
@@ -110,7 +130,8 @@ describe("button contrast, every state on every ground it is placed on", () => {
     expect(text, `no text colour in "${classes}"`).not.toBeNull();
     const under = surface(restFill, grounds[ground]);
     const face = state === "hover" && hoverFill ? surface(hoverFill, grounds[ground]) : under;
-    const ratio = contrast(token(text!.name), face);
+    const opacity = state === "hover" ? hoverOpacity(buttonClass(variant, "", [ground])) : 1;
+    const ratio = fadedContrast(token(text!.name), face, opacity, grounds[ground]);
     expect(ratio, `${ratio.toFixed(2)}:1 in "${classes}"`).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -121,6 +142,15 @@ describe("button contrast, every state on every ground it is placed on", () => {
     });
     expect(paint("bg-gold hover:bg-white", "", "bg")).toEqual({ name: "gold", alpha: 1 });
     expect(paint("bg-transparent", "", "bg")).toEqual({ name: "transparent", alpha: 0 });
+  });
+
+  it("counts the link fade a button without its opt-out would hover at", () => {
+    for (const classes of ["bg-gold text-navy", "bg-primary text-white"]) {
+      expect(hoverOpacity(classes)).toBeGreaterThan(0);
+      expect(hoverOpacity(classes)).toBeLessThanOrEqual(1);
+    }
+    expect(hoverOpacity("bg-gold hover:opacity-100")).toBe(1);
+    expect(fadedContrast(token("navy"), token("gold"), 0.55, grounds.white)).toBeLessThan(4.5);
   });
 
   it("fails the Homes defect: a gold hover at 55% under white text", () => {

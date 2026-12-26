@@ -30,6 +30,17 @@ describe("a colour behind a variant", () => {
   });
 });
 
+describe("a colour set by an arbitrary property", () => {
+  it.each([
+    "[border-color:red]",
+    "[border:1px_solid_red]",
+    "[border-top-color:red]",
+    "[color:red]",
+  ])("%s is refused by name", (cls) => {
+    expect(() => borderColours(el(cls))).toThrow(cls);
+  });
+});
+
 describe("a ground that is a picture", () => {
   // Skipped, the ground fell through to the ancestor's and was measured instead (#45).
   it.each([
@@ -42,6 +53,10 @@ describe("a ground that is a picture", () => {
     "bg-[url(/x.jpg)]",
     "bg-[image:var(--hero)]",
     "bg-(image:--hero)",
+    "bg-(url:--hero)",
+    "[background-image:url(/x.jpg)]",
+    "[background:linear-gradient(red,blue)]",
+    "[background-color:red]",
     "bg-[linear-gradient(red,blue)]",
     "from-black",
     "via-black",

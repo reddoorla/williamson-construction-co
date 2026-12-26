@@ -97,8 +97,9 @@ test.describe("a visitor's background video", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
   // BgVideo skips its sources under `navigator.webdriver` (P1-119), so every other
-  // test here loads the poster only. This one hydrates what a person gets: the
-  // sources, the observer, `play()` and the pause control. It aborts the files, so
+  // test here loads the poster only. This one hydrates what a person gets, and
+  // checks for a file request and the control; the observer and `play()` are the
+  // unit tests' business. It aborts the files, so
   // it costs no video bytes, and reads the seeded page, not an editor's.
   test("hydrates, asks for its file and shows its control", { tag: "@smoke" }, async ({ page }) => {
     const video = /\.(mp4|webm)(\?|$)/;

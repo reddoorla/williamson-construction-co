@@ -20,15 +20,19 @@ function makeSlice(variation: "imageRight" | "imageLeft") {
   } as unknown as Content.MediaTextSlice;
 }
 
-/** The CSS `order` an element's `lg:order-*` class gives it; 0, CSS's default, without one. */
+/** The CSS `order` an element has at `lg`: its `lg:order-*`, else its bare `order-*`, else 0. */
 function lgOrder(el: Element | null): number {
   const words: Record<string, number> = { first: -9999, last: 9999, none: 0 };
+  let bare = 0;
   for (const cls of el?.classList ?? []) {
-    const m = /^lg:(-?)order-(?:(first|last|none)|(\d+)|\[(-?\d+)\])$/.exec(cls);
-    if (m) return m[2] ? words[m[2]] : Number(m[3] ?? m[4]) * (m[1] ? -1 : 1);
-    if (/^lg:-?order-/.test(cls)) throw new Error(`cannot read the order "${cls}" sets`);
+    const m = /^(lg:)?(-?)order-(?:(first|last|none)|(\d+)|\[(-?\d+)\])$/.exec(cls);
+    if (m) {
+      const order = m[3] ? words[m[3]] : Number(m[4] ?? m[5]) * (m[2] ? -1 : 1);
+      if (m[1]) return order;
+      bare = order;
+    } else if (/(^|:)-?order-/.test(cls)) throw new Error(`cannot read the order "${cls}" sets`);
   }
-  return 0;
+  return bare;
 }
 
 describe("lgOrder", () => {
@@ -40,16 +44,18 @@ describe("lgOrder", () => {
     ["lg:-order-2", -2],
     ["lg:order-[3]", 3],
     ["lg:order-[-3]", -3],
-    ["order-5 p-4", 0],
+    ["order-5 p-4", 5],
+    ["order-last lg:order-1", 1],
+    ["p-4", 0],
   ])("reads %s as %i", (classes, order) => {
     const el = document.createElement("div");
     el.className = classes;
     expect(lgOrder(el)).toBe(order);
   });
 
-  it("refuses an order it cannot read, rather than calling it 0", () => {
+  it.each(["lg:order-(--mine)", "md:order-2"])("refuses %s, rather than calling it 0", (cls) => {
     const el = document.createElement("div");
-    el.className = "lg:order-(--mine)";
+    el.className = cls;
     expect(() => lgOrder(el)).toThrow(/cannot read/);
   });
 });
