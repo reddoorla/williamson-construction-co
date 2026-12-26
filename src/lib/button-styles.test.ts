@@ -95,15 +95,24 @@ function passes(classes: string, ground: Ground): boolean {
  * The opacity a hovered button is drawn at. app.css fades every hovered link,
  * text and fill together, unless a `hover:opacity-*` class outranks it.
  */
-function hoverOpacity(classes: string): number {
-  const own = /(?:^|\s)hover:opacity-(\d+)(?=\s|$)/.exec(classes);
-  if (own) return Number(own[1]) / 100;
-  const text = classes.split(" ").find((c) => css.includes(`.${c} {\n    --wc-link-fade:`));
-  const fade = text
-    ? css.split(`.${text} {\n    --wc-link-fade:`)[1]
-    : /a:hover\s*\{\s*opacity:\s*var\(--wc-link-fade,([^)]+)\)/.exec(css)?.[1];
-  if (!fade) throw new Error("cannot read the link fade in app.css");
-  return parseFloat(fade);
+function hoverOpacity(classes: string, sheet = css): number {
+  const own = classes.split(/\s+/).filter((c) => /hover:!?opacity-/.test(c));
+  if (own.length) {
+    const n = own.length === 1 && /^hover:opacity-(\d+)$/.exec(own[0]);
+    if (!n) throw new Error(`cannot read the hover opacity of "${own.join(" ")}"`);
+    return Number(n[1]) / 100;
+  }
+  const declared = /a:hover\s*\{[^}]*?\bopacity:\s*([^;]+);/.exec(sheet)?.[1];
+  if (!declared) return 1; // no fade
+  const fallback = /^var\(--wc-link-fade,\s*(.+)\)$/.exec(declared)?.[1];
+  const token = classes
+    .split(/\s+/)
+    .map((c) => sheet.split(`\n  .${c} {`)[1]?.match(/^\s*--wc-link-fade:\s*([^;]+);/)?.[1])
+    .find(Boolean);
+  const value = (fallback && token) || fallback || declared;
+  const m = /^([\d.]+)(%?)$/.exec(value);
+  if (!m) throw new Error(`cannot read the link fade "${value}" in app.css`);
+  return Number(m[1]) / (m[2] ? 100 : 1);
 }
 
 /** The contrast of `text` on `face` when both are drawn at `opacity` over `ground`. */
@@ -145,10 +154,14 @@ describe("button contrast, every state on every ground it is placed on", () => {
   });
 
   it("counts the link fade a button without its opt-out would hover at", () => {
-    for (const classes of ["bg-gold text-navy", "bg-primary text-white"]) {
-      expect(hoverOpacity(classes)).toBeGreaterThan(0);
-      expect(hoverOpacity(classes)).toBeLessThanOrEqual(1);
-    }
+    const sheet = (opacity: string) =>
+      `a:hover {\n background: red;\n opacity: ${opacity};\n}\n  .text-white {\n --wc-link-fade: 65%;\n}`;
+    expect(hoverOpacity("text-navy", sheet("var(--wc-link-fade, 0.5)"))).toBe(0.5);
+    expect(hoverOpacity("text-white", sheet("var(--wc-link-fade, 0.5)"))).toBe(0.65);
+    expect(hoverOpacity("text-white", sheet("0.7"))).toBe(0.7);
+    expect(hoverOpacity("text-white", "a:hover { color: red; }")).toBe(1);
+    expect(() => hoverOpacity("text-white", sheet("calc(1 - 0.3)"))).toThrow(/cannot read/);
+    expect(() => hoverOpacity("hover:opacity-100 hover:opacity-[.5]")).toThrow(/cannot read/);
     expect(hoverOpacity("bg-gold hover:opacity-100")).toBe(1);
     expect(fadedContrast(token("navy"), token("gold"), 0.55, grounds.white)).toBeLessThan(4.5);
   });

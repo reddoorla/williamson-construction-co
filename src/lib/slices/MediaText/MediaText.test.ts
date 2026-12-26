@@ -25,12 +25,13 @@ function lgOrder(el: Element | null): number {
   const words: Record<string, number> = { first: -9999, last: 9999, none: 0 };
   let bare = 0;
   for (const cls of el?.classList ?? []) {
+    if (/^(max-(sm|md|lg)|xl|2xl):/.test(cls)) continue; // not at `lg`
     const m = /^(lg:)?(-?)order-(?:(first|last|none)|(\d+)|\[(-?\d+)\])$/.exec(cls);
     if (m) {
       const order = m[3] ? words[m[3]] : Number(m[4] ?? m[5]) * (m[2] ? -1 : 1);
       if (m[1]) return order;
       bare = order;
-    } else if (/(^|:)-?order-/.test(cls)) throw new Error(`cannot read the order "${cls}" sets`);
+    } else if (/(^|:)!?-?order-/.test(cls)) throw new Error(`cannot read the order "${cls}" sets`);
   }
   return bare;
 }
@@ -47,17 +48,21 @@ describe("lgOrder", () => {
     ["order-5 p-4", 5],
     ["order-last lg:order-1", 1],
     ["p-4", 0],
+    ["max-lg:order-first xl:order-last lg:order-1", 1],
   ])("reads %s as %i", (classes, order) => {
     const el = document.createElement("div");
     el.className = classes;
     expect(lgOrder(el)).toBe(order);
   });
 
-  it.each(["lg:order-(--mine)", "md:order-2"])("refuses %s, rather than calling it 0", (cls) => {
-    const el = document.createElement("div");
-    el.className = cls;
-    expect(() => lgOrder(el)).toThrow(/cannot read/);
-  });
+  it.each(["lg:order-(--mine)", "md:order-2", "!order-last"])(
+    "refuses %s, rather than calling it 0",
+    (cls) => {
+      const el = document.createElement("div");
+      el.className = cls;
+      expect(() => lgOrder(el)).toThrow(/cannot read/);
+    },
+  );
 });
 
 describe("MediaText slice", () => {
