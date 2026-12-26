@@ -1296,3 +1296,19 @@ Not done: the scan loads the page once and never submits, so the form's error an
 One thing this adds to CI: `/join-the-team` is the first scanned route that calls Prismic at request time (the other site routes are prerendered, and `/privacy` makes no Prismic call). A Prismic error during the scan, or the page's document being unpublished, now fails the scan as a missing route. Playwright retries twice in CI, and the build a minute earlier needs Prismic anyway.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
+
+## 2026-12-26 — Eleven test issues cleared, and the Webflow parity checks leave the unit gate (issue cleanup package 28)
+
+Closes #22, #23, #24, #43, #44, #45, #64, #80, #81, #85 and #92. Only tests, test helpers and docs change; nothing a visitor loads does.
+
+**The parity checks were still gating (#24).** `src/hover-rules.test.ts` read the Playwright hover specs as text inside `pnpm test:unit`, so retitling a hover test that was itself outside CI turned CI red. It moved to `matching/unit/`, with the button hover classes, the icon byte-parity, the seed against the capture, and the intake form against the reference form. `pnpm test:matching` runs them on demand; nothing schedules it. What a client would call a bug stayed: AA in every button state on every ground, the icons not being the starter's or Netlify's, the `.ico` frame sizes. `matching/*` is gitignored with exceptions, so the new folder needed one: three of its files were silently missing from `git status` until it had it.
+
+**Tiers (#22).** The hovered-link AA sweep was the one gated test in `hovers.spec.ts`. It is now `link-contrast.spec.ts`, so a run of the gate lists nothing from the hover pins. The menu slide and the plan's hover fade are `@nightly`, which #50 had left in scaffold. They hold durations, so a design change can turn the nightly red, never a merge; the fix then is to change the test.
+
+**Project routes come from Prismic (#23).** `tests/smoke/published-routes.ts` asks for the published projects with the query the build's `entries()` runs. It throws on an empty answer, because an empty list would drop every project test in silence. It is separate from `routes.ts` because the placeholder-hatch test imports that file in ten bare Node processes and expects it to load offline.
+
+**The colour helper refuses more (#43, #45).** A colour behind a variant that can match at rest (`last:`, `optional:`, `data-[...]:`) throws by name, and so does a gradient or image ground. #45 suggested letting a picture pass when the element also has an opaque colour. It does not: the picture paints on top of the colour, so `bg-black bg-linear-to-b from-white to-white` under white text would have passed at 21:1 while showing 1:1. No class in the site needed the exception.
+
+**The visitor's background video (#64)** now hydrates once in a real browser, with `navigator.webdriver` off and the files aborted, so it costs no CDN bytes. It reads `/dev/match/home`, not `/`, so an editor removing the hero video is not a red.
+
+**Not a defect (#66), so nothing changed.** The issue says an Unsplash URL's `fm=jpg` beats `auto=format`. Measured today with the issue's own photo at 1920 wide: AVIF at 565,259 bytes with `fm=jpg` and without it, WebP at 783,540 both ways. Without `auto`, `fm=jpg` does give a JPEG, which is the control.

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { smokeRoutes } from "./routes";
+import { publishedRoutes } from "./published-routes";
 
 // No page may be wider than a phone or a tablet, and no text a visitor can see
 // may run past the right edge. Ported from medical-solutions-of-texas
@@ -26,7 +26,7 @@ import { smokeRoutes } from "./routes";
 
 // Every route the smoke suite already loads, so a page added there is covered
 // here too (the placeholder repo's 404 entries are left out).
-const ROUTES = smokeRoutes.filter((r) => (r.expectStatus ?? 200) === 200).map((r) => r.path);
+const ROUTES = publishedRoutes.filter((r) => (r.expectStatus ?? 200) === 200).map((r) => r.path);
 const WIDTHS = [320, 390, 768, 820, 1024, 1280];
 
 async function gotoLoaded(page: Page, path: string) {

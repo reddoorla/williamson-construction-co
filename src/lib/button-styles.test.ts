@@ -3,11 +3,9 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  BUTTON_BASE,
   BUTTON_CLASS,
   BUTTON_CLASS_ON_LIGHT,
   BUTTON_GROUNDS,
-  buttonClass,
   legibleVariant,
   variantClass,
   type ButtonVariant,
@@ -195,29 +193,16 @@ describe("focus on the dark grounds", () => {
   );
 });
 
-describe("hover states the reference's stylesheet prescribes", () => {
+describe("the class a button ends up with", () => {
   const LIGHT: Ground[] = ["white", "light"];
-  const DARK: Ground[] = ["primary", "band-over-white", "band-over-black"];
 
-  it("never lets the reference's a:hover fade reach a button (.button-default:hover opacity 1)", () => {
-    expect(BUTTON_BASE.split(" ")).toContain("hover:opacity-100");
-  });
-
-  it("gives gold the reference's hover, gold at 55%, on white and light grounds", () => {
-    for (const ground of LIGHT) {
-      expect(buttonClass("gold", "", [ground]).split(" ")).toContain("hover:bg-gold/55");
-    }
-  });
-
-  it("keeps gold's measured substitute where gold at 55% under navy fails AA", () => {
-    for (const ground of DARK) {
-      expect(
-        contrast(token("navy"), surface({ name: "gold", alpha: 0.55 }, grounds[ground])),
-      ).toBeLessThan(4.5);
-      expect(buttonClass("gold", "", [ground])).not.toContain("hover:bg-gold/55");
-    }
-    expect(buttonClass("gold", "", ["white", "primary"])).not.toContain("hover:bg-gold/55");
-    expect(buttonClass("gold")).not.toContain("hover:bg-gold/55");
+  it("passes on every ground at once when a slice names several, or none", () => {
+    // Gold's light-ground hover fails under navy text on the dark grounds, so a
+    // button that may sit on both has to take the class that passes on all.
+    expect(passes(variantClass("gold", ["white", "primary"]), "white")).toBe(true);
+    expect(passes(variantClass("gold", ["white", "primary"]), "primary")).toBe(true);
+    for (const ground of BUTTON_GROUNDS.gold)
+      expect(passes(variantClass("gold"), ground), `gold on ${ground}`).toBe(true);
   });
 
   it("only offers a light-ground class where every state passes there", () => {
@@ -228,20 +213,5 @@ describe("hover states the reference's stylesheet prescribes", () => {
         expect(passes(classes!, ground), `${variant} on ${ground}`).toBe(true);
       }
     }
-  });
-
-  it("has the transparent primary button of .bg-color-transparent.text-color-primary, hover primary at 10%", () => {
-    const classes = BUTTON_CLASS["ghost-primary"].split(" ");
-    expect(classes).toEqual(
-      expect.arrayContaining(["bg-transparent", "text-primary", "hover:bg-primary/10"]),
-    );
-  });
-
-  it.each([
-    ["outline-light", "hover:bg-white/10"],
-    ["primary", "hover:bg-primary/80"],
-    ["outline-primary", "hover:bg-primary/15"],
-  ] as const)("%s hovers as the reference's matching variant does (%s)", (variant, hover) => {
-    expect(BUTTON_CLASS[variant].split(" ")).toContain(hover);
   });
 });

@@ -12,7 +12,7 @@
 //   hex (3, 4, 6, 8 digits), white/black/transparent, oklch() with an optional
 //   `/ alpha`, rgb()/rgba(), and `var(--color-*)` aliases between tokens;
 // - arbitrary values, `[#hex]`, `[oklch(...)]`, `[color:...]`, `(--color-*)`;
-//   an arbitrary value that is a size, a position or an image is not a colour;
+//   an arbitrary value that is a size or a position is not a colour;
 // - the `/N` and `/[0.N]` alpha modifiers, composited over the ground beneath;
 // - `!` important (`border-dark!`, `!border-dark`): the same colour;
 // - `transparent` and translucent grounds, which composite over the ancestor's;
@@ -22,8 +22,10 @@
 // - interaction-state variants (`hover:`, `focus:`, `aria-invalid:`, ...) and
 //   pseudo-elements: they are not the resting colour, so they are not it.
 // Everything else that sets the colour throws, naming the class: a `dark:`
-// colour (see VARIANTS), a breakpoint colour (jsdom has no viewport), a
-// per-side border colour, an hsl() or a `var()` that is not a colour token.
+// colour (see VARIANTS), a breakpoint colour (jsdom has no viewport), a colour
+// behind a variant that can match at rest (`last:`), a gradient or image
+// ground, a per-side border colour, an hsl() or a `var()` that is not a colour
+// token.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -128,8 +130,20 @@ export const contrast = (a: Rgba, b: Rgba) => {
 // `prefers-color-scheme: dark`, so the first `dark:` colour class would start
 // shipping one, and this helper must learn to measure that scheme then.
 // Breakpoints throw too: jsdom has no viewport to pick a breakpoint's colour.
-const STATE =
-  /^(hover|focus|focus-visible|focus-within|active|visited|disabled|enabled|checked|invalid|required|optional|placeholder-shown|read-only|open|target|first|last|only|odd|even|empty|selection|placeholder|marker|file|backdrop|before|after|first-letter|first-line|print|motion-safe|(group|peer)(-[a-z-]+)?(\/[a-z0-9-]+)?|(group|peer)-\[[^\]]+\]|aria-[a-z-]+|aria-\[[^\]]+\]|data-[a-z-]+|data-\[[^\]]+\]|not-[a-z-]+)$/;
+// So does a variant that can match at rest (`last:`, `optional:`, `open:`,
+// `data-[...]:`): the colour behind it may be the one a visitor sees, and
+// skipping it passed `last:border-dark` on the dark band at 1:1.
+const INTERACTION =
+  "hover|focus|focus-visible|focus-within|active|visited|disabled|invalid|aria-[a-z-]+|aria-\\[[^\\]]+\\]";
+const STATE = new RegExp(
+  `^((?:(?:group|peer)-)?(?:${INTERACTION})(?:/[a-z0-9-]+)?|selection|placeholder|marker|file|backdrop|before|after|first-letter|first-line|print)$`,
+);
+
+// A background image, and the gradient stops that colour one. It paints over the
+// element's own background colour, so neither that nor the ancestor's is the
+// ground, and this helper cannot measure a picture.
+const PICTURE =
+  /^(bg-(linear|gradient|radial|conic)(?![a-z])|bg-\[(image|url):|bg-\(image:|bg-\[(url|image-set|(repeating-)?(linear|radial|conic)-gradient)\(|(from|via|to)-)/;
 
 /** Split a class into its variants and utility, at colons outside brackets. */
 const splitClass = (cls: string) => {
@@ -196,16 +210,21 @@ const valueColour = (value: string, name: string): Rgba | string | "skip" => {
 type Prop = "text" | "bg" | "border";
 type Found = { name: string; colour: Rgba | string };
 
+/** False when a class only applies in an interaction state or a pseudo-element. */
+const resting = (variants: string[]) => !variants.length || !variants.every((v) => STATE.test(v));
+
 /** Every resting `prop` colour class on `el` itself. */
 const own = (el: Element, prop: Prop): Found[] => {
   const out: Found[] = [];
   for (const cls of el.classList) {
     const { variants, util } = splitClass(cls);
+    if (prop === "bg" && PICTURE.test(util) && resting(variants))
+      throw new Error(`${cls}: a gradient or image ground is not modelled`);
     const side = prop === "border" && /^border-[trblxyse]-(.+)$/.exec(util);
     const m = side ? null : util.match(new RegExp(`^${prop}-(.+)$`));
     const value = side ? side[1] : m?.[1];
     if (value === undefined) continue;
-    if (variants.length && variants.every((v) => STATE.test(v))) continue;
+    if (!resting(variants)) continue;
     const colour = valueColour(value, cls);
     if (colour === "skip") continue;
     if (side) throw new Error(`${cls}: a per-side border colour is not modelled`);

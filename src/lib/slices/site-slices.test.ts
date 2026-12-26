@@ -154,6 +154,32 @@ describe("PageHero", () => {
   });
 });
 
+describe("background videos", () => {
+  // Three of the files copied to R2 (src/lib/r2-media.ts). Prismic meters its own
+  // CDN, so a slice that reads the field's URL itself quietly costs money again.
+  const files = {
+    video_mp4: "yiKYtvDqi9GC3AAn_wc-first-day-1080.mp4",
+    video_webm: "wh72COeujh-exYn4_wc-first-day-1080.webm",
+    video_mp4_mobile: "Rsl_8dKDlgOaXLDz_wc-first-day-phone-720-v2.mp4",
+  };
+  const videos = Object.fromEntries(Object.entries(files).map(([k, f]) => [k, mediaLink(f)]));
+
+  it.each([
+    ["PageHero", PageHero, "page_hero", { heading: "h", background_image: image("p") }],
+    ["VideoBand", VideoBand, "video_band", { poster: image("p") }],
+  ] as const)("%s plays every encoding from R2, not Prismic", (_name, Slice, type, primary) => {
+    const { container } = render(Slice as typeof VideoBand, {
+      props: { slice: slice(type, { ...primary, ...videos }) },
+    });
+    const srcs = [...container.querySelectorAll("source")].map((s) => s.getAttribute("src"));
+    expect(srcs.sort()).toEqual(
+      Object.values(files)
+        .map((f) => `https://media.reddoorla.com/williamson-construction-co/raw/${f}`)
+        .sort(),
+    );
+  });
+});
+
 describe("ProjectList", () => {
   it("lists every project when the editor chose none, with scope and a named link", () => {
     const { container, getByRole } = render(ProjectList, {

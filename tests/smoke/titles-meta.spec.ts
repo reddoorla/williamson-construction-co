@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { smokeRoutes } from "./routes";
+import { publishedRoutes } from "./published-routes";
 
 // Every page a visitor (or a search engine) can land on has its own <title> and
 // meta description, and no two pages share either. This is the rule the
@@ -10,14 +10,31 @@ import { smokeRoutes } from "./routes";
 // (reddoor-workspace P1-160). It reads the server-rendered head, which is what
 // a crawler sees, so it needs no hydration wait.
 
-const pages = smokeRoutes.filter((r) => (r.expectStatus ?? 200) === 200);
+const pages = publishedRoutes.filter((r) => (r.expectStatus ?? 200) === 200);
 
 function headOf(html: string) {
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
-  const tag = /<meta\s[^>]*name="description"[^>]*>/i.exec(html)?.[0] ?? "";
+  // Attribute values are matched whole: Svelte leaves a `>` inside one as it is.
+  const metas = html.match(/<meta\s(?:[^>"]|"[^"]*")*>/gi) ?? [];
+  const tag = metas.find((m) => /\sname="description"/i.test(m)) ?? "";
   const description = /content="([^"]*)"/i.exec(tag)?.[1]?.trim() ?? "";
   return { title, description };
 }
+
+/** Two values a reader would call the same: case and spacing do not tell pages apart. */
+const same = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
+
+test("the head reader takes a description with a > in it whole", { tag: "@smoke" }, () => {
+  const html = `<title>T</title><meta name="viewport" content="x"><meta name="description" content="3 > 2, always">`;
+  expect(headOf(html)).toEqual({ title: "T", description: "3 > 2, always" });
+  expect(headOf(`<meta content="a > b" name="description"/>`).description).toBe("a > b");
+  expect(headOf(`<title>T</title><meta name="robots" content="noindex">`).description).toBe("");
+});
+
+test("titles that differ only in case or spacing count as shared", { tag: "@smoke" }, () => {
+  expect(same("Projects")).toBe(same(" projects\n"));
+  expect(same("Projects")).not.toBe(same("Services"));
+});
 
 test(
   "every page has a title and a meta description, and no two pages share either",
@@ -37,9 +54,9 @@ test(
         ["description", description, descriptions],
       ] as const) {
         if (!value) continue;
-        const other = seen.get(value);
+        const other = seen.get(same(value));
         if (other) problems.push(`duplicate ${kind} "${value}": ${other} + ${route.path}`);
-        else seen.set(value, route.path);
+        else seen.set(same(value), route.path);
       }
     }
     expect(

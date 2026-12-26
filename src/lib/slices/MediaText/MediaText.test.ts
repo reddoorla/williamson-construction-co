@@ -20,6 +20,40 @@ function makeSlice(variation: "imageRight" | "imageLeft") {
   } as unknown as Content.MediaTextSlice;
 }
 
+/** The CSS `order` an element's `lg:order-*` class gives it; 0, CSS's default, without one. */
+function lgOrder(el: Element | null): number {
+  const words: Record<string, number> = { first: -9999, last: 9999, none: 0 };
+  for (const cls of el?.classList ?? []) {
+    const m = /^lg:(-?)order-(?:(first|last|none)|(\d+)|\[(-?\d+)\])$/.exec(cls);
+    if (m) return m[2] ? words[m[2]] : Number(m[3] ?? m[4]) * (m[1] ? -1 : 1);
+    if (/^lg:-?order-/.test(cls)) throw new Error(`cannot read the order "${cls}" sets`);
+  }
+  return 0;
+}
+
+describe("lgOrder", () => {
+  it.each([
+    ["lg:order-first", -9999],
+    ["lg:order-last", 9999],
+    ["lg:order-none", 0],
+    ["lg:order-2", 2],
+    ["lg:-order-2", -2],
+    ["lg:order-[3]", 3],
+    ["lg:order-[-3]", -3],
+    ["order-5 p-4", 0],
+  ])("reads %s as %i", (classes, order) => {
+    const el = document.createElement("div");
+    el.className = classes;
+    expect(lgOrder(el)).toBe(order);
+  });
+
+  it("refuses an order it cannot read, rather than calling it 0", () => {
+    const el = document.createElement("div");
+    el.className = "lg:order-(--mine)";
+    expect(() => lgOrder(el)).toThrow(/cannot read/);
+  });
+});
+
 describe("MediaText slice", () => {
   it("renders heading, body, and image with alt", () => {
     const { getByRole } = render(MediaText, {
@@ -36,10 +70,6 @@ describe("MediaText slice", () => {
     const { container } = render(MediaText, {
       props: { slice: makeSlice("imageLeft") },
     });
-    const lgOrder = (el: Element | null) => {
-      const m = [...(el?.classList ?? [])].map((c) => c.match(/^lg:order-(\d+)$/)).find(Boolean);
-      return m ? Number(m[1]) : 0; // CSS order defaults to 0
-    };
     const media = container.querySelector(".mt-media");
     const copy = container.querySelector(".mt-copy");
     expect(media).not.toBeNull();

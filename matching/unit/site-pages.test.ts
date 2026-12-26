@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { captureFileFor, collectImageKeys } from "./capture-files.js";
-import { documents, PROJECTS } from "./site-pages.js";
+import { captureFileFor, collectImageKeys } from "$lib/capture-files.js";
+import { documents, PROJECTS } from "$lib/site-pages.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SPEC = join(ROOT, "matching/spec");
