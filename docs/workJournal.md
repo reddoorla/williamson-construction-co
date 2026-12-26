@@ -1296,3 +1296,13 @@ Not done: the scan loads the page once and never submits, so the form's error an
 One thing this adds to CI: `/join-the-team` is the first scanned route that calls Prismic at request time (the other site routes are prerendered, and `/privacy` makes no Prismic call). A Prismic error during the scan, or the page's document being unpublished, now fails the scan as a missing route. Playwright retries twice in CI, and the build a minute earlier needs Prismic anyway.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
+
+## 2026-12-26 — `/api/preview` answers 4xx for a link Prismic turns down, not 500 (#96, issue cleanup package 28)
+
+`/api/preview?token=x&documentId=foo` and the same with `documentId=foo%5C` both answered 500 on production (probed 2026-12-26, about 1:40pm PT). The handler passed both strings to Prismic and caught nothing. Asked directly, the live repository throws `NotFoundError` for an unknown document, `PreviewTokenExpiredError` for an old preview link, and `ParsingError` for a backslash or control character in the id, which `@prismicio/client` does not escape.
+
+A missing document, or an id that could not be one, now answers 404. An expired link answers 400 and tells the editor to open a new preview, and so does a token that is no preview of this repository (a cut-off link), which Prismic refuses with a `ParsingError` saying "Invalid ref of preview". A token or id that is not shaped like one is refused before the query, because Prismic answers some of those with a 414 (past about 4,000 encoded characters) or a 500 of its own (a `%` left over after decoding, `%2525` included, since it decodes twice). Reviews found all of these still answering 500. A wrong repository name, a refused access token, an outage and any other query Prismic cannot parse are still rethrown: those are the site's fault and have to stay loud. For that reason the backslash is refused before the query too, rather than by catching every `ParsingError`.
+
+**A belief corrected.** The issue says any bad token is a 500. It is not: `token=x` with a real document id resolves, because the client retries an unknown ref against the published master. It was the document id `foo` that failed in that probe.
+
+The PR goes into `staging`; production changes only when the operator merges the promotion.
