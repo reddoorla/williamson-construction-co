@@ -31,11 +31,15 @@ reddoor-starter ships the tiers that site adopted (roalson-interests#256); this
 repo took them in the fleet test audit's batch A. The suite is tiered by what a
 red _means_:
 
-| Tier                | Command                                     | Runs                                    | Holds                                                                                                                                       |
-| ------------------- | ------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gate** (contract) | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci` | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP |
-| **Nightly**         | `pnpm test:nightly`                         | `nightly.yml`, never blocks a merge     | real behaviour whose assertion is a race against a clock: the reveal's first-frame trace and the modal scroll lock                          |
-| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building               | comp geometry, pixel and computed-style pins, the numbers a slice was built to                                                              |
+| Tier                | Command                                     | Runs                                    | Holds                                                                                                                                                     |
+| ------------------- | ------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gate** (contract) | `pnpm test` (vitest + Playwright `@smoke`)  | every PR, inside the required `ci / ci` | what a client would call a bug: links and their targets, the form, keyboard and focus, no-JS, accessible names, AA contrast, data, SEO, CSP               |
+| **Nightly**         | `pnpm test:nightly`                         | `nightly.yml`, never blocks a merge     | real behaviour whose assertion is a race against a clock: the reveal's first-frame trace, the modal scroll lock, the menu slide and the plan's hover fade |
+| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building               | comp geometry, pixel and computed-style pins, the numbers a slice was built to                                                                            |
+
+`pnpm test:matching` is the unit half of the scaffold: the checks under
+`matching/unit/` that hold the site to the captured Webflow reference. They are
+allowed to go stale too, and nothing runs them but a person or an agent asking.
 
 A red nightly files or updates a "Nightly Playwright failing" issue, because
 nothing else reads it.
@@ -69,6 +73,11 @@ nothing else reads it.
   spacing exception, so an undersized target with spacing around it still
   goes red. An untagged Playwright spec still runs in `pnpm test:scaffold`, not
   in CI.
+- **A `@smoke` test never locates by, or asserts on, what an editor writes.** A
+  button's label, a select's value or a project's uid can change in Prismic at
+  any time, and the red lands on whichever PR runs next. Read content the repo
+  controls (`/dev/match/<page>`, the fixtures), or compute the expectation from
+  what is published, as `tests/smoke/published-routes.ts` does.
 - **A `@smoke` test that interacts, or reads what script builds, waits on
   `html[data-hydrated]`** (written by the root layout's `onMount`), or on
   something only script produces, never on a server-rendered element: CI's

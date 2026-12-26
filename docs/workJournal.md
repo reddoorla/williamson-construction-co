@@ -1306,3 +1306,23 @@ A missing document, or an id that could not be one, now answers 404. An expired 
 **A belief corrected.** The issue says any bad token is a 500. It is not: `token=x` with a real document id resolves, because the client retries an unknown ref against the published master. It was the document id `foo` that failed in that probe.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
+
+## 2026-12-26 — Eleven test issues cleared, and the Webflow parity checks leave the unit gate (issue cleanup package 28)
+
+Closes #22, #23, #24, #43, #44, #45, #64, #80, #81, #85 and #92. Only tests, test helpers and docs change; nothing a visitor loads does.
+
+**The parity checks were still gating (#24).** `src/hover-rules.test.ts` read the Playwright hover specs as text inside `pnpm test:unit`, so retitling a hover test that was itself outside CI turned CI red. It moved to `matching/unit/`, with the button hover classes, the icon byte-parity, the seed against the capture, and the intake form against the reference form. `pnpm test:matching` runs them on demand; nothing schedules it. What a client would call a bug stayed: AA in every button state on every ground, the icons not being the starter's or Netlify's, the `.ico` frame sizes. `matching/*` is gitignored with exceptions, so the new folder needed one: three of its files were silently missing from `git status` until it had it.
+
+**Tiers (#22).** The hovered-link AA sweep was the one gated test in `hovers.spec.ts`. It is now `link-contrast.spec.ts`, so a run of the gate lists nothing from the hover pins. The menu slide and the plan's hover fade are `@nightly`, which #50 had left in scaffold. They hold durations, so a design change can turn the nightly red, never a merge; the fix then is to change the test.
+
+**Project routes come from Prismic (#23).** `tests/smoke/published-routes.ts` asks for the published projects with the query the build's `entries()` runs. It throws on an empty answer, because an empty list would drop every project test in silence. It is separate from `routes.ts` because the placeholder-hatch test imports that file in ten bare Node processes and expects it to load offline.
+
+**The colour helper refuses more (#43, #45).** A colour behind a variant that can match at rest (`last:`, `optional:`, `data-[...]:`) throws by name, and so does a gradient or image ground. #45 suggested letting a picture pass when the element also has an opaque colour. It does not: the picture paints on top of the colour, so `bg-black bg-linear-to-b from-white to-white` under white text would have passed at 21:1 while showing 1:1. No class in the site needed the exception.
+
+**The visitor's background video (#64)** now hydrates once in a real browser, with `navigator.webdriver` off and the files aborted, so it costs no CDN bytes. It reads `/dev/match/home`, not `/`, so an editor removing the hero video is not a red.
+
+**Not a defect (#66), so nothing changed.** The issue says an Unsplash URL's `fm=jpg` beats `auto=format`. Measured today with the issue's own photo at 1920 wide: AVIF at 565,259 bytes with `fm=jpg` and without it, WebP at 783,540 both ways. Without `auto`, `fm=jpg` does give a JPEG, which is the control.
+
+**Review round 1** (`f52699f`: 1 major, 3 minor, all folded in). Moving the button parity checks took `hover:opacity-100` out of the gate, and that class is the only thing that keeps a hovered button out of app.css's link fade. The review deleted it and the unit gate stayed green, while a hovered gold button on white fell from 8.90:1 to 2.77:1. So the "what stayed" line above was false when written: the contrast test ignored opacity. It now draws text and fill at the button's hover opacity over the ground, and deleting the class turns 13 tests red with no class name pinned. The minors: `lgOrder` ignored a bare `order-*`, which also applies at `lg`; the colour helper skipped arbitrary properties (`[background:...]`, `[border-color:...]`); and one dropped Prismic request while Playwright collected ended the run with 0 tests, so that query now gets three tries.
+
+**Review round 2** (`d28bf9e`, fix-scoped: 3 minor, all folded in). The new fade reader knew app.css in one exact form, so a designer who removed the fade would have met a red gate with every button at AA; it now reads no fade, a literal, a percentage or the `var()`, and throws only on an opacity it cannot read. `lgOrder` skips `max-lg:` and `xl:` orders, which do not apply at `lg`. Both throw on the forms they had skipped, `hover:opacity-[.5]` and `!order-last`.

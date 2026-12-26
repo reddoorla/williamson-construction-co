@@ -206,55 +206,57 @@ test("the toggle fades to 0.6 on hover (.open-nav:hover, .close-nav:hover)", asy
 test.describe("with motion allowed", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-  test("the panel slides for 500ms (TRANSFORM_MOVE, ease) and the icons fade on the IX2 timings", async ({
-    page,
-  }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    const panel = page.locator("#wc-menu");
-    const [menu, close] = [
-      page.locator('button[aria-controls="wc-menu"] img').nth(0),
-      page.locator('button[aria-controls="wc-menu"] img').nth(1),
-    ];
-    const button = page.getByRole("button", { name: "Menu" });
-    await expect(async () => {
+  test(
+    "the panel slides for 500ms (TRANSFORM_MOVE, ease) and the icons fade on the IX2 timings",
+    { tag: "@nightly" },
+    async ({ page }) => {
+      await page.goto("/", { waitUntil: "networkidle" });
+      const panel = page.locator("#wc-menu");
+      const [menu, close] = [
+        page.locator('button[aria-controls="wc-menu"] img').nth(0),
+        page.locator('button[aria-controls="wc-menu"] img').nth(1),
+      ];
+      const button = page.getByRole("button", { name: "Menu" });
+      await expect(async () => {
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 300 });
+      }).toPass({ timeout: 20000 });
+      const tops: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        tops.push((await box(page, "#wc-menu")).top);
+        await page.waitForTimeout(80);
+      }
+      expect(
+        tops.some((t) => t > -176 && t < 64),
+        `mid-slide positions ${tops}`,
+      ).toBe(true);
+      await expect.poll(async () => (await box(page, "#wc-menu")).top).toBe(64);
+
+      const timing = async (l: typeof panel, prop: string) =>
+        l.evaluate((e, prop) => {
+          const s = getComputedStyle(e);
+          const props = s.transitionProperty.split(",").map((p) => p.trim());
+          const i = props.indexOf(prop);
+          const at = (list: string) => list.split(",").map((p) => p.trim())[i];
+          return i < 0
+            ? null
+            : `${at(s.transitionDuration)} ${at(s.transitionTimingFunction)} ${at(s.transitionDelay)}`;
+        }, prop);
+      expect(await timing(panel, "translate")).toBe("0.5s ease 0s");
+      expect(await timing(menu, "opacity")).toBe("0.5s ease 0s");
+      expect(await timing(close, "opacity")).toBe("0.7s ease 0.2s");
+      await expect(close).toHaveCSS("opacity", "1");
+
       await button.click();
-      await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 300 });
-    }).toPass({ timeout: 20000 });
-    const tops: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      tops.push((await box(page, "#wc-menu")).top);
-      await page.waitForTimeout(80);
-    }
-    expect(
-      tops.some((t) => t > -176 && t < 64),
-      `mid-slide positions ${tops}`,
-    ).toBe(true);
-    await expect.poll(async () => (await box(page, "#wc-menu")).top).toBe(64);
-
-    const timing = async (l: typeof panel, prop: string) =>
-      l.evaluate((e, prop) => {
-        const s = getComputedStyle(e);
-        const props = s.transitionProperty.split(",").map((p) => p.trim());
-        const i = props.indexOf(prop);
-        const at = (list: string) => list.split(",").map((p) => p.trim())[i];
-        return i < 0
-          ? null
-          : `${at(s.transitionDuration)} ${at(s.transitionTimingFunction)} ${at(s.transitionDelay)}`;
-      }, prop);
-    expect(await timing(panel, "translate")).toBe("0.5s ease 0s");
-    expect(await timing(menu, "opacity")).toBe("0.5s ease 0s");
-    expect(await timing(close, "opacity")).toBe("0.7s ease 0.2s");
-    await expect(close).toHaveCSS("opacity", "1");
-
-    await button.click();
-    await expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(await timing(close, "opacity")).toBe("0.7s ease 0s");
-    expect(await timing(menu, "opacity")).toBe("0.5s ease 0.9s");
-    await page.waitForTimeout(600);
-    expect(Number(await menu.evaluate((e) => getComputedStyle(e).opacity))).toBe(0);
-    await expect(menu).toHaveCSS("opacity", "1", { timeout: 3000 });
-    await expect.poll(async () => (await box(page, "#wc-menu")).top).toBe(64 - 240);
-  });
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(await timing(close, "opacity")).toBe("0.7s ease 0s");
+      expect(await timing(menu, "opacity")).toBe("0.5s ease 0.9s");
+      await page.waitForTimeout(600);
+      expect(Number(await menu.evaluate((e) => getComputedStyle(e).opacity))).toBe(0);
+      await expect(menu).toHaveCSS("opacity", "1", { timeout: 3000 });
+      await expect.poll(async () => (await box(page, "#wc-menu")).top).toBe(64 - 240);
+    },
+  );
 
   test(
     "Tab straight after closing goes on into the page, never into the sliding panel",

@@ -1,5 +1,5 @@
 // Committed per-site smoke manifest. `tests/smoke/pages.spec.ts` iterates this
-// list, asserting each route returns its expected status and paints a hydration
+// list plus the published projects (./published-routes.ts), asserting each route returns its expected status and paints a hydration
 // marker with no console errors. This ships the SAFE DEFAULT every reddoor-starter
 // clone inherits; each site's figma-slices build grows the list as real routes
 // land (add `{ path, name, hydrationMarker }` entries).
@@ -32,8 +32,8 @@ export type SmokeRoute = {
 // override, then prismic.config.json). This file runs in the Playwright
 // process, so read process.env rather than import.meta.env.
 const PLACEHOLDER_SENTINEL = "your-prismic-repo-name";
-const repositoryName = process.env.VITE_PRISMIC_ENVIRONMENT || prismicConfig.repositoryName;
-const isPlaceholderRepo = repositoryName === PLACEHOLDER_SENTINEL;
+export const repositoryName = process.env.VITE_PRISMIC_ENVIRONMENT || prismicConfig.repositoryName;
+export const isPlaceholderRepo = repositoryName === PLACEHOLDER_SENTINEL;
 
 // The env-var route to the sentinel is a LOCAL-ONLY hatch (#120). Under CI or
 // Netlify it would flip `/`'s expectation to 404 and pass — the smoke half of a
@@ -59,20 +59,6 @@ const SITE_PATHS: Array<[string, string]> = [
   ["/projects", "projects"],
   ["/contact", "contact"],
   ["/join-the-team", "join the team"],
-  ["/projects/cedars-sinai-beverly-hills", "project: Cedars-Sinai, Beverly Hills"],
-  [
-    "/projects/cedars-sinai-pro-building-cooling-tower-refurbishment",
-    "project: Cedars-Sinai Cooling Tower Refurbishment",
-  ],
-  ["/projects/mbm-hospitality", "project: MBM Hospitality"],
-  ["/projects/providence-express-care", "project: Providence Express Care"],
-  [
-    "/projects/providence-hospital-little-company-of-mary",
-    "project: Providence Hospital, Little Company of Mary",
-  ],
-  ["/projects/providence-saint-johns", "project: Providence Saint John's"],
-  ["/projects/torrance-high-school", "project: Torrance High School"],
-  ["/projects/west-high-school", "project: West High School"],
 ];
 
 export const smokeRoutes: SmokeRoute[] = [

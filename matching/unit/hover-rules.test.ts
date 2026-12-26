@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SPEC = join(ROOT, "matching/spec");
 const MANIFEST = JSON.parse(readFileSync(join(SPEC, "manifest.json"), "utf8")) as {
   files: { file: string }[];
@@ -49,10 +49,13 @@ const onAnyPage = (compound: string) => {
 };
 
 const HOVERS = readFileSync(join(ROOT, "tests/interaction/hovers.spec.ts"), "utf8");
+const LINKS = readFileSync(join(ROOT, "tests/interaction/link-contrast.spec.ts"), "utf8");
 const NAV = readFileSync(join(ROOT, "tests/interaction/mobile-nav.spec.ts"), "utf8");
 
+const SPECS = { hovers: HOVERS, links: LINKS, nav: NAV };
+
 type Disposition =
-  | { measured: string; in: "hovers" | "nav" }
+  | { measured: string; in: keyof typeof SPECS }
   | { absent: string[] }
   | { shadowedBy: string }
   | { reset: string };
@@ -61,7 +64,7 @@ const RULES: Record<string, Disposition> = {
   "a:active, a:hover": { reset: "normalize.css outline: 0; no link here draws a hover outline" },
   ".w-lightbox-control:hover": { absent: [".w-lightbox-control"] },
   ".w-lightbox-inactive, .w-lightbox-inactive:hover": { absent: [".w-lightbox-inactive"] },
-  "a:hover": { measured: "every plain link stays at AA when hovered (a:hover)", in: "hovers" },
+  "a:hover": { measured: "every plain link stays at AA when hovered (a:hover)", in: "links" },
   ".button-default:hover": { measured: '".button-default:hover"', in: "hovers" },
   ".button-default.mx-6:hover": { absent: [".button-default.mx-6"] },
   ".button-default.white-outline:hover": {
@@ -106,7 +109,7 @@ const INLINE: Record<string, Disposition> = {
 
 describe("every :hover rule in the reference has a disposition", () => {
   it("counts no skipped or fixme test as a measurement", () => {
-    for (const spec of [HOVERS, NAV])
+    for (const spec of Object.values(SPECS))
       expect(spec).not.toMatch(/test\.(skip|fixme|only)\b|\.skip\(/);
   });
 
@@ -122,7 +125,7 @@ describe("every :hover rule in the reference has a disposition", () => {
 
   it.each(Object.entries({ ...RULES, ...INLINE }))("%s", (selector, d) => {
     if ("measured" in d) {
-      const spec = d.in === "hovers" ? HOVERS : NAV;
+      const spec = SPECS[d.in];
       expect(spec, `no test titled "…${d.measured}…"`).toContain(d.measured);
     } else if ("absent" in d) {
       for (const compound of d.absent) {

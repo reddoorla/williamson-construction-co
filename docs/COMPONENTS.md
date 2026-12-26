@@ -22,7 +22,7 @@ source. It is the fastest way to recognise what a thing does.
 | --- | --- | --- | --- |
 | [`animateIn.ts`](../src/lib/actions/animateIn.ts) | `animateIn` | 22 |  |
 | [`trapFocus.ts`](../src/lib/actions/trapFocus.ts) | `trapFocus` | 24 | Focus management for modal overlays (WCAG 2.4.3 focus order + 2.1.2 no keyboard trap) |
-| [`button-styles.ts`](../src/lib/button-styles.ts) | `BUTTON_BASE`, `BUTTON_CLASS`, `BUTTON_CLASS_ON_LIGHT`, `BUTTON_GROUNDS`, `isLegibleOn`, `legibleVariant`, `variantClass`, `buttonClass`, `isButtonVariant` | 13 |  |
+| [`button-styles.ts`](../src/lib/button-styles.ts) | `BUTTON_BASE`, `BUTTON_CLASS`, `BUTTON_CLASS_ON_LIGHT`, `BUTTON_GROUNDS`, `isLegibleOn`, `legibleVariant`, `variantClass`, `buttonClass`, `isButtonVariant` | 11 |  |
 | [`capture-files.js`](../src/lib/capture-files.js) | `captureFileFor`, `collectImageKeys` | — | @param {{ files: Array<{ file: string }> }} manifest @param {string} key @returns {string} |
 | [`Accordion.svelte`](../src/lib/components/Accordion.svelte) | `items`, `allowMultiple` | 4 |  |
 | [`AnimateInTriggered.svelte`](../src/lib/components/Animation/AnimateInTriggered.svelte) | `trigger`, `style`, `transitionDuration`, `children` | — |  |
@@ -66,7 +66,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`contact.ts`](../src/lib/contact.ts) | `CONTACT_EMAIL`, `CONTACT_PHONE_DISPLAY`, `CONTACT_EMAIL_HREF`, `CONTACT_PHONE_HREF`, `LICENSE_LINE`, `NAV_LINKS`, `FOOTER_LINKS`, `telHref` | — |  |
 | [`index.ts`](../src/lib/index.ts) | — | — | place files you want to import through the `$lib` alias in this folder |
 | [`indexability.ts`](../src/lib/indexability.ts) | `MIRROR_ROBOTS_TAG`, `isNetlifyMirrorHost` | 6 | Which HOST a request arrived on decides whether it may be indexed (#140) |
-| [`intake.ts`](../src/lib/intake.ts) | `YES_NO`, `INTAKE_PAGE_UID`, `INTAKE_FIELDS`, `intakePayload` | 7 |  |
+| [`intake.ts`](../src/lib/intake.ts) | `YES_NO`, `INTAKE_PAGE_UID`, `INTAKE_FIELDS`, `intakePayload` | 4 |  |
 | [`links.ts`](../src/lib/links.ts) | `hrefOf`, `buttonsOf`, `mediaUrl` | — |  |
 | [`page-load.ts`](../src/lib/page-load.ts) | `loadPage` | 5 |  |
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta` | 3 |  |
@@ -93,4 +93,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 | [`vimeo-url.ts`](../src/lib/vimeo-url.ts) | `vimeoId`, `vimeoEmbedUrl` | 3 |  |
 
-72 modules, 492 tests behind them.
+72 modules, 487 tests behind them.

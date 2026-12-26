@@ -1,5 +1,5 @@
 import { test, expect, type Page, type ConsoleMessage } from "@playwright/test";
-import { smokeRoutes } from "./routes";
+import { publishedRoutes } from "./published-routes";
 
 // Console messages we don't care about. Add patterns here only after seeing them
 // in CI and confirming they aren't actionable. Patterns are matched against both
@@ -48,7 +48,7 @@ async function hydrated(page: Page, errors: string[], where: string) {
   await expect(page.locator("html[data-hydrated]"), "the app never hydrated").toBeAttached();
 }
 
-for (const route of smokeRoutes) {
+for (const route of publishedRoutes) {
   test(
     `${route.path} (${route.name}) loads with no console errors`,
     { tag: "@smoke" },
@@ -90,4 +90,34 @@ test("404 page renders the custom error component", { tag: "@smoke" }, async ({ 
   // src/routes/+error.svelte renders `<h1>{page.status}</h1>` → "404".
   await expect(page.getByText("404", { exact: false }).first()).toBeVisible();
   await hydrated(page, errors, "the 404 page");
+});
+
+test.describe("a visitor's background video", () => {
+  // The shared config forces reduced motion, under which BgVideo never plays.
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  // BgVideo skips its sources under `navigator.webdriver` (P1-119), so every other
+  // test here loads the poster only. This one hydrates what a person gets, and
+  // checks for a file request and the control; the observer and `play()` are the
+  // unit tests' business. It aborts the files, so
+  // it costs no video bytes, and reads the seeded page, not an editor's.
+  test("hydrates, asks for its file and shows its control", { tag: "@smoke" }, async ({ page }) => {
+    const video = /\.(mp4|webm)(\?|$)/;
+    const errors = attachConsoleWatcher(page, [video]);
+    const asked: string[] = [];
+    await page.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }),
+    );
+    await page.route(video, (route) => {
+      asked.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto("/dev/match/home", { waitUntil: "domcontentloaded" });
+    await hydrated(page, errors, "/dev/match/home");
+    await expect(
+      page.getByRole("button", { name: /^(Play|Pause) background video$/ }).first(),
+    ).toBeVisible();
+    await expect.poll(() => asked.length, "a video file was asked for").toBeGreaterThan(0);
+    expect(errors, "console errors once the video started").toEqual([]);
+  });
 });
