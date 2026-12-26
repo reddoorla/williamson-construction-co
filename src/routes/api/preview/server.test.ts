@@ -59,6 +59,11 @@ describe("GET /api/preview", () => {
     [400, "an expired token", new PreviewTokenExpiredError("expired", URL_, {} as never)],
     [400, "an expired ref", new RefExpiredError("expired", URL_, {} as never)],
     [400, "an unknown ref", new RefNotFoundError("not found", URL_, {} as never)],
+    [
+      400,
+      "a cut-off or foreign preview URL",
+      new ParsingError("Invalid ref of preview", URL_, {} as never),
+    ],
   ])("answers %i for %s, and starts no preview session", async (status, _what, refusal) => {
     resolvePreviewURL.mockRejectedValueOnce(refusal);
     await expect(get("token=x&documentId=foo")).rejects.toMatchObject({ status });
@@ -72,6 +77,14 @@ describe("GET /api/preview", () => {
       expect(resolvePreviewURL).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ["token", `token=${"x".repeat(9000)}&documentId=foo`],
+    ["documentId", `token=x&documentId=${"x".repeat(9000)}`],
+  ])("answers 400 for a %s too long for Prismic to take", async (_what, query) => {
+    await expect(get(query)).rejects.toMatchObject({ status: 400 });
+    expect(resolvePreviewURL).not.toHaveBeenCalled();
+  });
 
   it.each([
     ["a wrong repository name", new RepositoryNotFoundError("no repo", URL_, undefined)],
