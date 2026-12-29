@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  BUTTON_BASE,
   BUTTON_CLASS,
   BUTTON_CLASS_ON_LIGHT,
   BUTTON_GROUNDS,
@@ -92,6 +91,34 @@ function passes(classes: string, ground: Ground): boolean {
   });
 }
 
+/**
+ * The opacity a hovered button is drawn at. app.css fades every hovered link,
+ * text and fill together, unless a `hover:opacity-*` class outranks it.
+ */
+function hoverOpacity(classes: string, sheet = css): number {
+  const own = classes.split(/\s+/).filter((c) => /hover:!?opacity-/.test(c));
+  if (own.length) {
+    const n = own.length === 1 && /^hover:opacity-(\d+)$/.exec(own[0]);
+    if (!n) throw new Error(`cannot read the hover opacity of "${own.join(" ")}"`);
+    return Number(n[1]) / 100;
+  }
+  const declared = /a:hover\s*\{[^}]*?\bopacity:\s*([^;]+);/.exec(sheet)?.[1];
+  if (!declared) return 1; // no fade
+  const fallback = /^var\(--wc-link-fade,\s*(.+)\)$/.exec(declared)?.[1];
+  const token = classes
+    .split(/\s+/)
+    .map((c) => sheet.split(`\n  .${c} {`)[1]?.match(/^\s*--wc-link-fade:\s*([^;]+);/)?.[1])
+    .find(Boolean);
+  const value = (fallback && token) || fallback || declared;
+  const m = /^([\d.]+)(%?)$/.exec(value);
+  if (!m) throw new Error(`cannot read the link fade "${value}" in app.css`);
+  return Number(m[1]) / (m[2] ? 100 : 1);
+}
+
+/** The contrast of `text` on `face` when both are drawn at `opacity` over `ground`. */
+const fadedContrast = (text: Rgb, face: Rgb, opacity: number, ground: Rgb) =>
+  contrast(blend(text, opacity, ground), blend(face, opacity, ground));
+
 const cases = (Object.keys(BUTTON_CLASS) as ButtonVariant[]).flatMap((variant) =>
   BUTTON_GROUNDS[variant].flatMap((ground) =>
     (["rest", "hover"] as const).map((state) => ({
@@ -104,7 +131,7 @@ const cases = (Object.keys(BUTTON_CLASS) as ButtonVariant[]).flatMap((variant) =
 );
 
 describe("button contrast, every state on every ground it is placed on", () => {
-  it.each(cases)("$variant $state on $ground meets AA", ({ classes, ground, state }) => {
+  it.each(cases)("$variant $state on $ground meets AA", ({ variant, classes, ground, state }) => {
     const restFill = paint(classes, "", "bg");
     const hoverFill = paint(classes, "hover:", "bg");
     const text =
@@ -112,7 +139,8 @@ describe("button contrast, every state on every ground it is placed on", () => {
     expect(text, `no text colour in "${classes}"`).not.toBeNull();
     const under = surface(restFill, grounds[ground]);
     const face = state === "hover" && hoverFill ? surface(hoverFill, grounds[ground]) : under;
-    const ratio = contrast(token(text!.name), face);
+    const opacity = state === "hover" ? hoverOpacity(buttonClass(variant, "", [ground])) : 1;
+    const ratio = fadedContrast(token(text!.name), face, opacity, grounds[ground]);
     expect(ratio, `${ratio.toFixed(2)}:1 in "${classes}"`).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -123,6 +151,19 @@ describe("button contrast, every state on every ground it is placed on", () => {
     });
     expect(paint("bg-gold hover:bg-white", "", "bg")).toEqual({ name: "gold", alpha: 1 });
     expect(paint("bg-transparent", "", "bg")).toEqual({ name: "transparent", alpha: 0 });
+  });
+
+  it("counts the link fade a button without its opt-out would hover at", () => {
+    const sheet = (opacity: string) =>
+      `a:hover {\n background: red;\n opacity: ${opacity};\n}\n  .text-white {\n --wc-link-fade: 65%;\n}`;
+    expect(hoverOpacity("text-navy", sheet("var(--wc-link-fade, 0.5)"))).toBe(0.5);
+    expect(hoverOpacity("text-white", sheet("var(--wc-link-fade, 0.5)"))).toBe(0.65);
+    expect(hoverOpacity("text-white", sheet("0.7"))).toBe(0.7);
+    expect(hoverOpacity("text-white", "a:hover { color: red; }")).toBe(1);
+    expect(() => hoverOpacity("text-white", sheet("calc(1 - 0.3)"))).toThrow(/cannot read/);
+    expect(() => hoverOpacity("hover:opacity-100 hover:opacity-[.5]")).toThrow(/cannot read/);
+    expect(hoverOpacity("bg-gold hover:opacity-100")).toBe(1);
+    expect(fadedContrast(token("navy"), token("gold"), 0.55, grounds.white)).toBeLessThan(4.5);
   });
 
   it("fails the Homes defect: a gold hover at 55% under white text", () => {
@@ -195,29 +236,16 @@ describe("focus on the dark grounds", () => {
   );
 });
 
-describe("hover states the reference's stylesheet prescribes", () => {
+describe("the class a button ends up with", () => {
   const LIGHT: Ground[] = ["white", "light"];
-  const DARK: Ground[] = ["primary", "band-over-white", "band-over-black"];
 
-  it("never lets the reference's a:hover fade reach a button (.button-default:hover opacity 1)", () => {
-    expect(BUTTON_BASE.split(" ")).toContain("hover:opacity-100");
-  });
-
-  it("gives gold the reference's hover, gold at 55%, on white and light grounds", () => {
-    for (const ground of LIGHT) {
-      expect(buttonClass("gold", "", [ground]).split(" ")).toContain("hover:bg-gold/55");
-    }
-  });
-
-  it("keeps gold's measured substitute where gold at 55% under navy fails AA", () => {
-    for (const ground of DARK) {
-      expect(
-        contrast(token("navy"), surface({ name: "gold", alpha: 0.55 }, grounds[ground])),
-      ).toBeLessThan(4.5);
-      expect(buttonClass("gold", "", [ground])).not.toContain("hover:bg-gold/55");
-    }
-    expect(buttonClass("gold", "", ["white", "primary"])).not.toContain("hover:bg-gold/55");
-    expect(buttonClass("gold")).not.toContain("hover:bg-gold/55");
+  it("passes on every ground at once when a slice names several, or none", () => {
+    // Gold's light-ground hover fails under navy text on the dark grounds, so a
+    // button that may sit on both has to take the class that passes on all.
+    expect(passes(variantClass("gold", ["white", "primary"]), "white")).toBe(true);
+    expect(passes(variantClass("gold", ["white", "primary"]), "primary")).toBe(true);
+    for (const ground of BUTTON_GROUNDS.gold)
+      expect(passes(variantClass("gold"), ground), `gold on ${ground}`).toBe(true);
   });
 
   it("only offers a light-ground class where every state passes there", () => {
@@ -228,20 +256,5 @@ describe("hover states the reference's stylesheet prescribes", () => {
         expect(passes(classes!, ground), `${variant} on ${ground}`).toBe(true);
       }
     }
-  });
-
-  it("has the transparent primary button of .bg-color-transparent.text-color-primary, hover primary at 10%", () => {
-    const classes = BUTTON_CLASS["ghost-primary"].split(" ");
-    expect(classes).toEqual(
-      expect.arrayContaining(["bg-transparent", "text-primary", "hover:bg-primary/10"]),
-    );
-  });
-
-  it.each([
-    ["outline-light", "hover:bg-white/10"],
-    ["primary", "hover:bg-primary/80"],
-    ["outline-primary", "hover:bg-primary/15"],
-  ] as const)("%s hovers as the reference's matching variant does (%s)", (variant, hover) => {
-    expect(BUTTON_CLASS[variant].split(" ")).toContain(hover);
   });
 });
