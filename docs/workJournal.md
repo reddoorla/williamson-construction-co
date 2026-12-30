@@ -1340,3 +1340,11 @@ With this version a stored enquiry sends Google Analytics one `generate_lead` ev
 The prerendered pages are the same HTML before and after.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — `main-gate`: production takes only a promotion or a small dependency update
+
+`.github/workflows/main-gate.yml` is the fleet's template, unchanged. On a PR into `main` it passes for `staging`, or for one of Renovate's patch or minor updates, and refuses anything else. The operator chose this for the sites that already have `staging` (reddoorla/reddoor-maintenance#545).
+
+`renovate.json` adds the staging-flow preset, which sends larger updates to `staging` and marks the small ones the gate lets into `main`. Without it the gate would refuse every one of Renovate's PRs.
+
+It runs from `main`'s copy, so nothing happens until the next promotion carries it there. After that the operator makes the check required.
