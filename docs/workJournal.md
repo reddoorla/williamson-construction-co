@@ -1326,3 +1326,17 @@ Closes #22, #23, #24, #43, #44, #45, #64, #80, #81, #85 and #92. Only tests, tes
 **Review round 1** (`f52699f`: 1 major, 3 minor, all folded in). Moving the button parity checks took `hover:opacity-100` out of the gate, and that class is the only thing that keeps a hovered button out of app.css's link fade. The review deleted it and the unit gate stayed green, while a hovered gold button on white fell from 8.90:1 to 2.77:1. So the "what stayed" line above was false when written: the contrast test ignored opacity. It now draws text and fill at the button's hover opacity over the ground, and deleting the class turns 13 tests red with no class name pinned. The minors: `lgOrder` ignored a bare `order-*`, which also applies at `lg`; the colour helper skipped arbitrary properties (`[background:...]`, `[border-color:...]`); and one dropped Prismic request while Playwright collected ended the run with 0 tests, so that query now gets three tries.
 
 **Review round 2** (`d28bf9e`, fix-scoped: 3 minor, all folded in). The new fade reader knew app.css in one exact form, so a designer who removed the fade would have met a red gate with every button at AA; it now reads no fade, a literal, a percentage or the `var()`, and throws only on an opacity it cannot read. `lgOrder` skips `max-lg:` and `xl:` orders, which do not apply at `lg`. Both throw on the forms they had skipped, `hover:opacity-[.5]` and `!order-last`.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+`reply-copy.test.ts` pins both reads passing the signal on. It fails on the old file, and dropping either argument fails one test.
+
+With this version a stored enquiry sends Google Analytics one `generate_lead` event, with the form's type and no visitor details.
+
+`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934).
+
+The prerendered pages are the same HTML before and after.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
