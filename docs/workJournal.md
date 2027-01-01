@@ -1348,3 +1348,7 @@ Lands on `staging`. Production gets it at the operator's next staging → main p
 `renovate.json` adds the staging-flow preset, which sends larger updates to `staging` and marks the small ones the gate lets into `main`. Without it the gate would refuse every one of Renovate's PRs.
 
 It runs from `main`'s copy, so nothing happens until the next promotion carries it there. After that the operator makes the check required.
+
+## 2027-01-01: the privacy page says that a sent job application is counted
+
+With maintenance tools 0.127.0 a stored application sends Google Analytics one `generate_lead` event, with the form's type and nothing the applicant wrote. The privacy page now says so. The operator chose "a job application" over the fleet's "a contact form", because this site's one form is the application on `/join-the-team`. The policy promises a new effective date with each change, so it is dated the day of the merge, January 1, 2027.
