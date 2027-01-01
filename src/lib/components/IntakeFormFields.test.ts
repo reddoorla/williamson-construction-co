@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/svelte";
+import { act, cleanup, render } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 
+type Settle = (opts: { result: { type: string }; update: () => Promise<void> }) => Promise<void>;
 type Submit = (input: { cancel: () => void }) => unknown;
 const enhanced = vi.hoisted(() => ({ submit: undefined as Submit | undefined }));
 
@@ -113,6 +114,40 @@ describe("IntakeFormFields", () => {
     const second = getByRole("alert");
     expect(second).not.toBe(first);
     await vi.waitFor(() => expect(document.activeElement).toBe(second));
+  });
+
+  // Kit reports a dropped connection, or a proxy's own 502 page, as `error`.
+  // Applying one replaces the page, and what was typed, with the error page.
+  it("keeps the form and the answers when a send never reached the site", async () => {
+    const { container, queryByRole } = render(IntakeFormFields, {
+      props: { formTs: 1, result: { error: "It broke." } },
+    });
+    const company = container.querySelector<HTMLInputElement>('[name="company"]')!;
+    company.value = "Ada Concrete";
+    company.dispatchEvent(new Event("input"));
+    const update = vi.fn(async () => {});
+    const send = async (type: string) => {
+      let settle!: Settle;
+      await act(() => {
+        settle = enhanced.submit!({ cancel: () => {} }) as Settle;
+      });
+      expect(queryByRole("alert"), "an old failure is gone during a retry").toBeNull();
+      await act(() => settle({ result: { type }, update }));
+    };
+    for (let i = 0; i < 2; i++) {
+      company.focus();
+      await send("error");
+      const alert = queryByRole("alert");
+      expect(alert?.textContent).toMatch(/couldn't send/i);
+      await vi.waitFor(() => expect(document.activeElement).toBe(alert));
+    }
+    expect(update).not.toHaveBeenCalled();
+    expect(company.value).toBe("Ada Concrete");
+
+    // A refusal after it is applied, and shows its own words.
+    await send("failure");
+    expect(update).toHaveBeenCalledOnce();
+    expect(queryByRole("alert")?.textContent).toContain("It broke.");
   });
 
   it("explains the required marker, and gives Project Size's format as text, not a placeholder", () => {
