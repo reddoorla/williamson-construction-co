@@ -12,6 +12,15 @@
   let { formTs, result, successMessage }: Props = $props();
 
   let submitting = $state(false);
+
+  const SEND_ERROR = "We couldn't send that. Check your connection and try again.";
+  /** Set when a send got no answer from the action (a dropped connection, a
+   *  proxy's own error page). Applying that result would swap the page, and the
+   *  typed answers with it, for the site's error page. */
+  let sendError = $state("");
+  // Gone while a send is in flight, so the same words are announced again.
+  const error = $derived(submitting ? "" : sendError || result?.error);
+
   let confirmationEl = $state<HTMLElement | null>(null);
   let errorEl = $state<HTMLElement | null>(null);
 
@@ -20,7 +29,7 @@
   });
 
   $effect(() => {
-    if (result?.error) errorEl?.focus();
+    if (error) errorEl?.focus();
   });
 </script>
 
@@ -43,13 +52,15 @@
         return;
       }
       submitting = true;
-      return async ({ update }) => {
-        await update();
+      sendError = "";
+      return async ({ result, update }) => {
+        if (result.type === "error") sendError = SEND_ERROR;
+        else await update();
         submitting = false;
       };
     }}
   >
-    {#if result?.error}
+    {#if error}
       {#key result}
         <p
           bind:this={errorEl}
@@ -57,7 +68,7 @@
           tabindex="-1"
           class="border-2 border-red-700 bg-red-50 p-4 text-red-900"
         >
-          {result.error}
+          {error}
         </p>
       {/key}
     {/if}
