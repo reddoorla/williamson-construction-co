@@ -1352,3 +1352,7 @@ It runs from `main`'s copy, so nothing happens until the next promotion carries 
 ## 2027-01-01: the privacy page says that a sent job application is counted
 
 With maintenance tools 0.127.0 a stored application sends Google Analytics one `generate_lead` event, with the form's type and nothing the applicant wrote. The privacy page now says so. The operator chose "a job application" over the fleet's "a contact form", because this site's one form is the application on `/join-the-team`. The policy promises a new effective date with each change, so it is dated the day of the merge, January 1, 2027.
+
+## 2027-01-01: the privacy page is dated January 4
+
+The operator merges on Monday, January 4, 2027, so the effective date moves from January 1 to that day. The policy promises a new effective date with each change, and the date has to be the day it goes live. If the promotion to `main` slips past January 4, the date moves again first.
